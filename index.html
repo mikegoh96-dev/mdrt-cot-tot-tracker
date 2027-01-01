@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MDRT tracker</title>
+<meta name="claude:search" content="Tracker for qualifying for MDRT, Court of the Table and Top of the Table. Drag along a commission curve to see how bonus bands and persistency change the total, compare the commission, premium and income methods, plan a monthly pace, manage cases on a board and paste in company reports. Frosted glass design with a dock and three main screens, a shortfall breakdown with pending cash incentives; a sales goal simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  --ink:#0B0D12;--soft:#373D49;--white:#FFFFFF;--page:#F5F5F5;
+  --sky:#6DB9DF;--sun:#FDC204;--orange:#FB852D;--hot:#FF4A2B;--pink:#FF5C6E;--coral:#FE6A38;--peach:#F2A878;--ice:#A9D3E3;
+  --cyan:#00C6FE;--royal:#0061F4;--indigo:#3D17FA;--azure:#0298FE;--violet:#B98CFF;--mint:#16CB9E;--forest:#094024;--leaf:#3FA66B;
+  --blue1:#1E6BDD;--blue2:#2F35C8;--red-ink:#C2280E;
+  --g1:rgba(255,255,255,.82);--g2:rgba(255,255,255,.68);--in1:rgba(255,255,255,.62);--in2:rgba(255,255,255,.34);--solid:#FCFCFE;
+  --edge:rgba(255,255,255,.95);--line:rgba(11,13,18,.12);--field:#76808F;
+  --shade:rgba(20,28,60,.3);--shade-s:rgba(20,28,60,.14);--dent:rgba(20,28,60,.18);--dim:rgba(20,28,60,.45);
+  --ok:#0A5F49;--ok-bg:#D3F6EA;--warn:#7A4200;--warn-bg:#FFE9C7;--bad:#A81F13;--bad-bg:#FFE0DB;--info:#1D3FC4;--info-bg:#E0E7FF;
+  --a1:var(--sun);--a2:var(--orange);
+  --glass:linear-gradient(150deg,var(--g1),var(--g2));
+  --lift:inset 0 0 0 1px var(--edge),inset 0 0 26px 4px rgba(255,255,255,.55),0 34px 44px -26px var(--shade);
+  --tube:inset 0 2px 5px var(--dent),inset 0 -1px 0 var(--white);
+  --out:cubic-bezier(.16,1,.3,1);
+}
+[data-mood=progress]{--a1:var(--cyan);--a2:var(--royal)}[data-mood=feature]{--a1:var(--violet);--a2:var(--indigo)}[data-mood=story]{--a1:var(--mint);--a2:#0B8F6E}[data-mood=soft]{--a1:var(--orange);--a2:var(--hot)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{background:var(--page);scroll-behavior:smooth}
+body{color-scheme:light;color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;overflow-wrap:break-word;font-variant-numeric:tabular-nums;padding-bottom:128px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2.5px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 7px var(--white)}
+[hidden]{display:none!important}
+.in{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding-inline:max(16px,min(4vw,48px))}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Colour fields behind the glass: one per palette, cross-faded */
+#sky{position:fixed;left:0;top:0;width:12.5vw;height:12.5lvh;transform:scale(8.05);transform-origin:0 0;will-change:transform;pointer-events:none}
+#sky i{position:absolute;inset:0;opacity:0;transition:opacity .7s ease}
+#sky .insight{background:radial-gradient(46% 62% at 24% 26%,var(--sky),transparent),radial-gradient(38% 52% at 88% 66%,var(--coral),transparent),radial-gradient(56% 72% at 92% 56%,#FFB04A,transparent),linear-gradient(120deg,#BFCACD,#E3D2C6 55%,#DCD6E4)}
+#sky .progress{background:radial-gradient(52% 74% at 10% 34%,var(--cyan),transparent),radial-gradient(48% 66% at 84% 88%,var(--royal),transparent),radial-gradient(30% 44% at 72% 34%,#D6D98A,transparent),radial-gradient(40% 40% at 82% 56%,#768FE8,transparent),linear-gradient(140deg,#5CB9F5,#A6CAE7 60%,#8DB4F2)}
+#sky .feature{background:radial-gradient(56% 78% at 12% 58%,var(--indigo),transparent),radial-gradient(46% 66% at 86% 32%,var(--azure),transparent),radial-gradient(60% 46% at 74% 98%,#BACBFF,transparent),linear-gradient(130deg,#5A3BF6,#6F7BFF)}
+#sky .story{background:radial-gradient(46% 62% at 10% 16%,#DCEFE0,transparent),radial-gradient(42% 56% at 92% 74%,var(--forest),transparent),radial-gradient(52% 60% at 58% 20%,#4DB981,transparent),linear-gradient(140deg,#9CCBA6,var(--leaf) 60%,#2C7F55)}
+#sky .soft{background:radial-gradient(60% 52% at 50% 76%,#FFD9C9,transparent),linear-gradient(var(--page),#F5EDEB)}
+[data-mood=insight] #sky .insight,[data-mood=progress] #sky .progress,[data-mood=feature] #sky .feature,[data-mood=story] #sky .story,[data-mood=soft] #sky .soft{opacity:1}
+
+input[type=range]:focus-visible{outline-offset:-7px;box-shadow:none}
+/* Glass */
+.card{position:relative;background:var(--glass);border-radius:32px;padding:28px;box-shadow:var(--lift)}
+.panel{border-radius:24px;padding:20px;background:linear-gradient(160deg,var(--in1),var(--in2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 10px 24px -14px var(--shade-s)}
+.stackv{display:grid;gap:24px}
+
+header .in{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-block:20px}
+.brand b{white-space:nowrap}.brand{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 20px 0 8px;border-radius:26px;background:var(--g1);box-shadow:inset 0 0 0 1px var(--edge),0 10px 22px -12px var(--shade);margin-right:auto}
+.mark{width:36px;height:36px;border-radius:18px;background:var(--ink);color:var(--white);font-weight:800;font-size:13px;display:grid;place-items:center;flex:none}
+#save{font-size:13px;color:var(--soft)}
+.seg{display:flex;padding:4px;border-radius:26px;background:var(--g1);box-shadow:inset 0 0 0 1px var(--edge),0 10px 22px -12px var(--shade)}
+.seg button{flex:1 1 auto;min-height:44px;padding:0 18px;border-radius:22px;font-weight:600;font-size:14px;color:var(--soft);white-space:nowrap;transition:box-shadow .2s,color .2s}
+.seg button:not([aria-pressed=true]):hover{color:var(--ink)}.seg [aria-pressed=true]{color:var(--red-ink);background:var(--white);box-shadow:inset 0 2px 6px var(--dent),inset 0 0 0 1px var(--warn-bg)}
+
+/* Dock */
+nav{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:200;display:flex;gap:4px;padding:10px 12px 8px;border-radius:28px;background:var(--solid);box-shadow:inset 0 0 0 1px var(--edge),0 22px 34px -14px var(--shade)}
+nav a{display:grid;justify-items:center;gap:4px;width:70px;padding:2px 0;color:var(--soft);text-decoration:none;font-weight:600;font-size:13px;line-height:1.3;border-radius:16px}
+nav span{position:relative;isolation:isolate;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;overflow:hidden;background:linear-gradient(160deg,var(--white),#E4E6EC);box-shadow:inset 0 0 0 1px var(--white),0 4px 8px -3px var(--shade);transition:transform .3s var(--out)}
+nav a:hover span{transform:translateY(-3px)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current]{color:var(--ink)}nav [aria-current] span{color:var(--white);transform:translateY(-4px);box-shadow:0 8px 20px -2px #E45CF0}
+nav [aria-current] span::before{content:'';position:absolute;inset:-40%;z-index:-2;background:conic-gradient(#FF8A3D,#FF5CA8,#D65CFF,#8A4DFF,#FF5CF4,#FF8A3D);animation:spin 1s var(--out)}
+nav [aria-current] span::after{content:'';position:absolute;inset:4px;z-index:-1;border-radius:11px;background:#15131C}
+@keyframes spin{from{transform:rotate(-360deg)}}
+
+h1,h2{font-weight:700;letter-spacing:-.025em;line-height:1.18;text-wrap:balance}
+h1{font-size:clamp(26px,2.6vw,32px)}h2{font-size:clamp(23px,2.4vw,28px)}h3{font-size:17px;font-weight:700}
+.sub,.note{color:var(--soft);max-width:68ch}.sub{margin-top:6px}.note{font-size:14px}.mt{margin-top:16px}.mt2{margin-top:24px}
+
+/* Overview */
+.hero{position:relative;padding-top:clamp(56px,10vw,128px)}
+#word{position:absolute;z-index:0;left:50%;top:clamp(-14px,-1vw,0px);transform:translateX(-50%);font-size:clamp(120px,27vw,350px);line-height:.8;font-weight:600;letter-spacing:-.03em;color:var(--white);filter:url(#outline);pointer-events:none;user-select:none;white-space:nowrap;height:calc(clamp(56px,10vw,128px) + 40px);overflow:hidden;-webkit-mask:linear-gradient(#000 calc(100% - 40px),transparent);mask:linear-gradient(#000 calc(100% - 40px),transparent);will-change:transform}
+.duo{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,372px) minmax(0,1fr);gap:28px;align-items:stretch}
+.deck{position:relative;display:grid;margin-bottom:22px}
+.deck::before,.deck::after{content:'';position:absolute;left:7%;right:7%;bottom:-12px;height:60px;border-radius:0 0 28px 28px;background:var(--g2);box-shadow:inset 0 0 0 1px var(--edge);clip-path:inset(48px 0 0)}
+.deck::after{left:13%;right:13%;bottom:-22px;opacity:.6}
+#front{z-index:1;display:flex;flex-direction:column;gap:18px;text-align:center}
+.ringbox{position:relative;width:min(100%,300px);margin:auto}.ringbox svg{will-change:transform;display:block;width:100%;overflow:visible}
+.hub{position:absolute;inset:18.5%;border-radius:50%;display:grid;align-content:center;background:linear-gradient(150deg,var(--white),#EDF3FC);box-shadow:0 6px 16px -4px var(--shade),inset 0 -4px 10px rgba(20,28,60,.06)}
+.hub b{font-size:clamp(34px,4vw,42px);font-weight:700;letter-spacing:-.04em;line-height:1.1}.hub span{font-size:13px;line-height:1.4;color:var(--soft)}
+#front stop{transition:stop-color .7s ease}#ringP{transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1)}
+#lede{font-size:15px;color:var(--soft)}
+#simC{padding:10px}#simC>.txt{padding:18px 20px 20px}
+.pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.pill{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:58px;padding:8px 20px;border-radius:29px;background:linear-gradient(var(--white),#F7F4EE);box-shadow:inset 0 0 0 1px var(--white),0 0 0 1px rgba(214,178,110,.45),0 10px 18px -8px rgba(190,140,50,.5)}
+.pill dt{font-size:14px;line-height:1.3;color:var(--soft)}.pill small{display:block;font-size:13px}.pill dd{flex:none;font-size:18px;font-weight:700;white-space:nowrap}
+.pill.key dd{color:var(--red-ink)}.pill.wide{grid-column:1/-1}.pill.wide dt{color:var(--ink);font-weight:600}.pill.wide small{font-weight:400;color:var(--soft)}.pill.wide dd{font-size:21px}.pill.key.met dd{color:var(--ok)}
+#chart{display:block;width:100%;height:clamp(230px,27vw,310px);margin-top:14px;touch-action:pan-y;cursor:ew-resize;will-change:transform;user-select:none}
+#chart text{font:500 13px Inter,Arial,sans-serif;fill:var(--soft)}#chart .hot{font-weight:700;fill:var(--ink)}
+.sim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;margin-top:14px}
+.lab2{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:600}.lab2 output{font-weight:700}
+input[type=range]{appearance:none;width:100%;height:44px;background:none;cursor:pointer;border-radius:22px}
+input[type=range]::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--a1),var(--a2)) 0/var(--p,0%) 100% no-repeat,rgba(255,255,255,.75);box-shadow:var(--tube)}
+input[type=range]::-moz-range-track{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--a1),var(--a2)) 0/var(--p,0%) 100% no-repeat,rgba(255,255,255,.75);box-shadow:var(--tube)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:28px;height:28px;margin-top:-6px;border-radius:50%;background:linear-gradient(var(--white),#ECEEF3);box-shadow:0 4px 10px -1px var(--shade),0 0 0 1px rgba(20,28,60,.1)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:var(--white);box-shadow:0 4px 10px -1px var(--shade),0 0 0 1px rgba(20,28,60,.1)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{min-height:44px;padding:0 18px;border-radius:22px;font-weight:600;font-size:14px;background:var(--g1);box-shadow:inset 0 0 0 1px var(--white),0 5px 10px -5px var(--shade);transition:transform .2s}
+.chips button:hover{transform:translateY(-2px)}.chips [aria-pressed=true]{background:var(--ink);color:var(--white);box-shadow:none}
+#ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+
+.way{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:22px;transition:background-color .2s}
+.way:hover{background:var(--in2)}.way[aria-pressed=true]{background:var(--in1);box-shadow:inset 0 0 0 1px var(--white),0 10px 18px -12px var(--shade)}
+.way .h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;font-weight:600}.way .h strong{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.way .h small{font-size:13px;font-weight:700;margin-left:8px;padding:2px 10px;border-radius:12px;background:var(--ink);color:var(--white)}
+.way p{display:grid;gap:4px;font-size:14px;color:var(--soft)}.way p>span{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.way .of{flex:1 0 100%;font-size:14px;font-weight:500;color:var(--soft)}.way .go{color:var(--ink);font-weight:600;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}.way .go strong{font-size:21px;letter-spacing:-.02em}
+.tube{display:block;position:relative;height:26px;margin:10px 0 8px;border-radius:13px;overflow:hidden;background:rgba(255,255,255,.7);box-shadow:var(--tube)}
+.tube i{position:absolute;inset:0;border-radius:13px;background:linear-gradient(90deg,var(--pink),var(--hot) 55%,var(--orange));transition:transform .5s var(--out)}
+
+.say{font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.35;margin:14px 0 6px}
+.months{position:relative;display:flex;gap:6px;height:220px;margin-top:22px;border-bottom:1px solid var(--line)}
+.mo{position:relative;flex:1;height:100%;overflow:hidden;border-radius:0 0 10px 10px}
+.mo u{position:absolute;left:0;right:0;bottom:0;border-radius:10px;background:rgba(255,255,255,.72);box-shadow:inset 0 0 0 1px var(--white),inset 0 2px 6px var(--dent)}
+.mo i{position:absolute;inset:0;border-radius:10px;background:var(--peach);opacity:.75;transition:transform .4s var(--out)}.mo.hit i{background:linear-gradient(var(--orange),var(--hot) 55%,var(--pink));opacity:1}
+.goal{position:absolute;left:0;right:0;border-top:2px dashed var(--soft);pointer-events:none}.goal span{position:absolute;left:0;bottom:5px;font-size:13px;font-weight:700}
+.mlab{display:flex;gap:6px;font-size:13px;color:var(--soft);margin-top:6px}.mlab span{flex:1;text-align:center}
+.key{--k:var(--hot)}.keys{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin-top:10px}.keys span{display:flex;align-items:center;gap:8px}.keys i{width:16px;height:16px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--white),0 2px 4px -1px var(--shade)}
+
+.checks{list-style:none;margin-top:12px}.checks li{display:grid;grid-template-columns:116px minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.st{font-size:13px;font-weight:700;border-radius:14px;padding:4px 8px;text-align:center;align-self:start}
+.st.ok{background:var(--ok-bg);color:var(--ok)}.st.warn{background:var(--warn-bg);color:var(--warn)}.st.bad{background:var(--bad-bg);color:var(--bad)}.st.info{background:var(--info-bg);color:var(--info)}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}details summary::before{content:'+';font-weight:700;width:16px}details[open]>summary::before{content:'−'}
+
+.btn{white-space:nowrap;min-height:48px;min-width:112px;padding:0 22px;border-radius:24px;font-weight:600;font-size:15px;transition:transform .2s,filter .2s}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.55;cursor:wait}
+.btn.k,.btn.g{color:var(--white);background:linear-gradient(var(--blue1),var(--blue2));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 12px 20px -10px var(--blue2)}.btn.k:hover,.btn.g:hover{filter:brightness(1.08)}
+.btn.o{background:linear-gradient(var(--white),#EFF1F6);box-shadow:inset 0 0 0 1px var(--white),0 0 0 1px rgba(20,28,60,.08),0 8px 14px -8px var(--shade)}.btn.d{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px 24px;align-items:flex-start}
+.quick{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto auto;gap:12px;align-items:end;margin-top:20px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:stretch}#done{margin-top:12px}
+.col{background:var(--glass);border-radius:28px;padding:16px;box-shadow:var(--lift)}.col.over{outline:2.5px solid var(--ink)}#done .col{}
+.col>header{display:flex;justify-content:space-between;gap:8px;font-weight:700;padding:4px 6px 12px}.col>header span{font-weight:600;color:var(--soft);font-size:14px}
+.kase{background:linear-gradient(160deg,var(--white),rgba(255,255,255,.78));border-radius:20px;padding:14px 16px 8px;box-shadow:inset 0 0 0 1px var(--white),0 12px 18px -12px var(--shade);margin-bottom:12px;cursor:grab;transition:transform .25s var(--out)}.kase:hover{transform:translateY(-3px)}
+.kase b{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600}.kase b svg{width:22px;height:22px;flex:none}.kase strong{font-size:21px;font-weight:700;letter-spacing:-.02em}.kase p{font-size:13px;color:var(--soft)}
+.kase .row{gap:2px;margin-top:4px;flex-wrap:nowrap}.mini{min-height:44px;min-width:44px;padding:0 10px;border-radius:22px;font-weight:600;font-size:14px}.mini:hover{background:var(--info-bg)}.mini:disabled{opacity:.3;cursor:default}
+.mini svg{width:20px;height:20px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.empty{color:var(--soft);font-size:14px;padding:4px 6px 8px}
+.new{animation:drop .6s var(--out)}@keyframes drop{from{opacity:0;transform:translateY(-26px)}}
+
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:stretch}
+.ladder{display:grid;gap:4px}.rung{display:grid;grid-template-columns:48px minmax(0,1fr) 156px;gap:12px;align-items:center;font-size:14px;min-height:38px;padding:0 14px;border-radius:19px}.rung>span:last-child{text-align:right}
+.rung .tube{height:16px;margin:0}.rung .tube i{background:var(--peach)}
+.rung.on{background:var(--white);font-weight:700;box-shadow:0 10px 18px -10px var(--shade)}.rung.on .tube i{background:linear-gradient(90deg,var(--sun),var(--orange))}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px}.kv dt{color:var(--soft)}.kv dd{font-weight:700;text-align:right}
+.scroll{overflow-x:auto;position:relative}table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--line)}tr:last-child>*{border-bottom:0}thead th{font-size:14px;color:var(--soft);font-weight:600}.r{text-align:right;white-space:nowrap}
+
+.f{display:flex;flex-direction:column;gap:6px}.f label{font-size:14px;font-weight:600}
+.f input,.f select,textarea{width:100%;min-height:50px;padding:0 16px;border:1.5px solid var(--field);border-radius:16px;background:var(--solid);font-size:16px}
+textarea{padding:12px 16px;min-height:92px;resize:vertical}.f :is(input,select,textarea):focus{outline:0;border-color:var(--blue2);box-shadow:0 0 0 4px rgba(47,53,200,.2)}.f [aria-invalid]{border-color:var(--bad)}
+.f small{font-size:13px;color:var(--soft)}.err{color:var(--bad);font-size:14px;font-weight:600}.err:empty{display:none}
+.fs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.fs.t{grid-template-columns:repeat(3,minmax(0,1fr))}.full{grid-column:1/-1}
+.tick{display:flex;gap:14px;align-items:center;min-height:48px;font-size:15px}
+.tick input{appearance:none;position:relative;width:52px;height:30px;border-radius:15px;flex:none;cursor:pointer;background:#8A92A0;box-shadow:inset 0 2px 5px var(--dim);transition:background-color .3s}
+.tick input::after{content:'';position:absolute;left:3px;top:3px;width:28px;height:24px;border-radius:12px;background:linear-gradient(var(--white),#E9EBF0);box-shadow:0 2px 6px var(--dim);transition:transform .3s var(--out)}
+.tick input:checked{background:var(--blue1)}.tick input:checked::after{transform:translateX(18px)}
+dialog{margin:auto;border:0;border-radius:32px;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:var(--ink);background:linear-gradient(160deg,#FBFBFD,#EEF1F8);box-shadow:inset 0 0 0 1px var(--white),0 40px 60px -20px var(--dim);overflow:auto}
+dialog[open]{animation:rise .3s var(--out)}dialog::backdrop{background:var(--shade);}dialog form{padding:28px 28px 0}dialog#ask form{padding-bottom:28px}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.foot{display:flex;justify-content:flex-end;gap:12px;padding:16px 0 20px;margin-top:12px;position:sticky;bottom:0;z-index:10;background:#F1F3F9;border-top:1px solid var(--line)}dialog#ask .foot{border:0;padding-bottom:0;position:static;background:none}
+.sum{border-radius:16px;padding:12px 16px;font-weight:600;font-size:14px;background:var(--info-bg);color:var(--info)}.sum.ok{background:var(--ok-bg);color:var(--ok)}.sum.bad{background:var(--bad-bg);color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:calc(124px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:300;display:flex;gap:16px;align-items:center;background:var(--ink);color:var(--white);padding:10px 22px;border-radius:26px;font-weight:600;font-size:15px;box-shadow:0 20px 30px -12px var(--dim);width:max-content;max-width:calc(100vw - 32px)}#toast button{color:var(--sun);font-weight:700;min-height:36px}
+footer .in{margin-top:28px}footer .card{padding:20px 28px;font-size:14px;color:var(--soft)}
+#boot{padding-block:96px}#boot .card{max-width:560px;margin:auto;text-align:center;padding:48px 28px}
+
+/* Home: the answer, then how it adds up */
+.led{display:grid;margin-top:12px}.lr{display:grid;grid-template-columns:minmax(0,1fr) auto 84px;gap:4px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.lr:first-child{border-top:0}
+.lr>span{font-weight:600}.lr small{display:block;font-size:14px;line-height:1.4;font-weight:400;color:var(--soft)}.lr>b{font-size:17px;font-weight:700;text-align:right;white-space:nowrap}
+.lb{min-height:44px;border-radius:22px;font-weight:600;font-size:14px;background:linear-gradient(var(--white),#EFF1F6);box-shadow:inset 0 0 0 1px var(--white),0 0 0 1px rgba(20,28,60,.08),0 6px 12px -7px var(--shade)}
+.its{grid-column:1/-1;display:grid;gap:6px}.it{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;min-height:44px;padding:6px 14px;border-radius:18px;background:var(--in1);text-align:left;font-size:15px}.it b{margin-left:auto;font-weight:600}.it:hover{background:var(--white)}.it .st{align-self:center;padding:2px 10px}
+.lr.tot{border-top:2px solid var(--ink)}.lr.tot>b{font-size:20px}.gap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;margin-top:6px;border-radius:24px;font-weight:700;background:var(--bad-bg);color:var(--bad)}.gap b{flex:none;font-size:20px;white-space:nowrap}.gap.ok{background:var(--ok-bg);color:var(--ok)}
+#cert{margin-top:14px}.after{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 20px;border-radius:24px;background:var(--info-bg);color:var(--info);font-weight:600}.after b{font-weight:700;text-align:right;white-space:nowrap}.after .big{font-size:20px}.after p{grid-column:1/-1;font-size:14px;font-weight:500;color:var(--soft)}
+.rk{justify-content:center;margin-top:0!important}#ringR{transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1)}
+nav button{display:grid;justify-items:center;gap:4px;width:70px;padding:2px 0;font-weight:600;font-size:13px;line-height:1.3;border-radius:16px}nav button span{color:var(--white);background:linear-gradient(var(--blue1),var(--blue2));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 14px -6px var(--blue2)}nav button:hover span{transform:translateY(-3px)}
+.menu{position:relative}.menu>button{min-height:52px;padding:0 20px;border-radius:26px;font-weight:600;font-size:14px;background:var(--g1);box-shadow:inset 0 0 0 1px var(--edge),0 10px 22px -12px var(--shade)}
+#menuL{position:absolute;right:0;top:60px;z-index:50;width:240px;padding:8px;border-radius:24px;background:var(--solid);box-shadow:inset 0 0 0 1px var(--white),0 24px 40px -14px var(--dim)}#menuL a{display:flex;align-items:center;min-height:48px;padding:0 16px;border-radius:16px;font-weight:600;color:var(--ink);text-decoration:none}#menuL a:hover,#menuL [aria-current]{background:var(--info-bg)}header{position:relative;z-index:50}
+.pick{display:grid;gap:12px;margin-top:20px}.pick button{padding:16px 20px;border-radius:22px;text-align:left;background:var(--white);box-shadow:0 0 0 1px rgba(20,28,60,.08),0 12px 18px -12px var(--shade);transition:transform .2s}.pick button:hover{transform:translateY(-2px)}.pick b{display:block;font-size:17px}.pick span{font-size:14px;color:var(--soft)}
+.three{border:0;display:grid;gap:4px}.three legend{font-size:14px;font-weight:600;margin-bottom:4px}.three label{display:flex;gap:12px;align-items:center;min-height:44px;font-size:15px}.three input{width:22px;height:22px;accent-color:var(--blue2);flex:none}
+#planS{max-width:560px;width:100%}.link{font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 4px}
+/* A tier reached: colour floods in and the words slide out line by line */
+#take{position:fixed;inset:0;z-index:300;width:100%;display:grid;align-content:center;justify-content:center;text-align:left;color:var(--white);background:radial-gradient(70% 90% at 26% 40%,#FF4A3A,transparent),linear-gradient(120deg,#C42B9A,#7A00FF 80%);animation:flood .5s ease-out}
+#take span{display:block;overflow:hidden;font-size:clamp(52px,11vw,132px);font-weight:800;letter-spacing:-.04em;line-height:1.12}#take b{display:block;animation:unmask .8s var(--out) backwards}
+#take span:nth-child(1) b{animation-delay:.15s}#take span:nth-child(2) b{animation-delay:.3s}#take span:nth-child(3) b{animation-delay:.45s}#take small{font-size:16px;margin-top:20px}
+@keyframes flood{from{opacity:0}}@keyframes unmask{from{transform:translateY(-105%)}}
+
+.enter :is(.card,.col){animation:rise .4s var(--out) backwards}.enter .stackv>:nth-child(2),.enter .duo>:nth-child(2),.enter .col:nth-child(2){animation-delay:.04s}.enter .col:nth-child(3){animation-delay:.08s}.enter .col:nth-child(4){animation-delay:.12s}
+
+@media(max-width:1000px){.duo,#ways{grid-template-columns:minmax(0,1fr)}.board{grid-template-columns:repeat(2,minmax(0,1fr))}.deck{width:min(100%,460px);margin-inline:auto}}
+@media(max-width:760px){header .brand{flex:1 0 calc(100% - 110px)}.menu{order:0}#years,#tiers{order:1}nav button{width:auto;flex:1}.lr{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.lr>i{display:none}.lr>span{grid-row:1/3}.lr.tot>span,.lr:not(:has(.lb))>span{grid-row:auto}.lr .lb{justify-self:end;width:84px}.gap{padding:14px 16px}.gap b,.lr.tot>b{font-size:18px}.ringbox{width:min(100%,232px)}.foot .btn{padding:0 12px}.card{border-radius:28px;padding:22px 18px}#simC{padding:8px}#simC>.txt{padding:14px 12px 16px}.panel{padding:14px 12px}.g2,.sim{grid-template-columns:minmax(0,1fr)}.quick{grid-template-columns:repeat(2,minmax(0,1fr))}dialog form{padding:20px 20px 0}
+  #save{margin-left:auto}header .seg{flex:1}header .seg button{padding:0 8px}nav{gap:4px;padding:8px 6px 6px;width:min(420px,calc(100vw - 20px));justify-content:space-between}nav a{width:auto;flex:1}}
+@media(max-width:560px){.way{padding:12px 10px}.way .h{gap:2px 6px}.way .h small{margin-left:4px;padding:2px 7px}.way .h strong{font-size:19px}#v-bonus :is(td,th){font-size:13px;padding:10px 2px;white-space:nowrap}.board{grid-template-columns:minmax(0,1fr)}.fs,.fs.t,.pills{grid-template-columns:minmax(0,1fr)}.pills{gap:10px}.pill{min-height:52px}.checks li{grid-template-columns:minmax(0,1fr);gap:8px}.checks .st{justify-self:start;padding-inline:14px}.months,.mlab{gap:3px}.foot .btn{flex:1}.rung{grid-template-columns:44px minmax(0,1fr) auto;padding:0 8px;gap:8px}
+  .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack tr:last-child{border:0}.stack :is(td,th){display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0;text-align:right}.stack [data-l]::before{content:attr(data-l);color:var(--soft);font-weight:500;text-align:left}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-transparency:reduce){.card,.col,nav,.panel{background:var(--page);}}
+</style>
+</head>
+<body data-mood="insight">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="outline" x="-2%" y="-5%" width="104%" height="110%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.3" result="fat"/><feComposite in="fat" in2="SourceAlpha" operator="out" result="edge"/><feFlood flood-color="#fff" flood-opacity=".85"/><feComposite in2="edge" operator="in" result="line"/><feFlood flood-color="#fff" flood-opacity=".27"/><feComposite in2="SourceAlpha" operator="in" result="body"/><feMerge><feMergeNode in="body"/><feMergeNode in="line"/></feMerge></filter></svg>
+<div id="sky" aria-hidden="true"><i class="insight"></i><i class="progress"></i><i class="feature"></i><i class="story"></i><i class="soft"></i></div>
+<header><div class="in"><div class="brand"><span class="mark" aria-hidden="true">MG</span><b>MDRT tracker</b><span id="save" role="status"></span></div>
+<div class="menu"><button id="menuB" data-a="menu" aria-expanded="false" aria-controls="menuL">Menu</button><div id="menuL" hidden><a href="#reports">Prudential reports</a><a href="#setup">Setup and backup</a></div></div>
+<div class="seg" role="group" aria-label="Production year" id="years"></div><div class="seg" role="group" aria-label="Goal" id="tiers"></div></div></header>
+<nav aria-label="Views" id="nav"></nav>
+
+<main>
+<section id="boot" class="in"><div class="card"><h2 id="bootT">Opening your tracker</h2><p class="mt" id="bootP">Loading your reports, cases and targets.</p></div></section>
+
+<div id="v-overview" hidden><div class="in stackv">
+  <section class="hero"><div id="word" aria-hidden="true"></div><div class="duo">
+    <div class="deck" id="deck"><div class="card" id="front">
+      <div class="seg" role="group" aria-label="Qualifying method" id="meths"></div>
+      <h1 id="h1"></h1><p id="lede"></p>
+      <div class="ringbox"><svg viewBox="0 0 220 220" role="img" aria-labelledby="ringD"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a1)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient></defs>
+        <circle cx="110" cy="110" r="88" fill="none" stroke="rgba(255,255,255,.62)" stroke-width="38"/><circle cx="110" cy="110" r="107" fill="none" stroke="rgba(20,28,60,.14)"/><g id="dots"></g>
+        <circle id="ringR" cx="110" cy="110" r="88" fill="none" stroke="var(--ink)" stroke-opacity=".3" stroke-width="38" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100" transform="rotate(-90 110 110)"/>
+        <circle id="ringP" cx="110" cy="110" r="88" fill="none" stroke="url(#rg)" stroke-width="38" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100" transform="rotate(-90 110 110)"/></svg>
+        <div class="hub"><b id="ringT"></b><span id="ringS"></span></div></div><p class="sr" id="ringD"></p>
+      <div class="keys rk" id="ringK"><span><i style="background:linear-gradient(90deg,var(--a1),var(--a2))"></i>In Prudential's report</span><span><i style="background:rgba(11,13,18,.36)"></i>Not posted yet</span></div></div></div>
+    <section class="card"><h2>How this adds up</h2><div class="led" id="led"></div><div class="gap" id="gap"></div><div id="cert"></div><p class="note mt" id="ledN"></p></section>
+  </div></section>
+  <section class="card"><h2>Needs your attention</h2><p class="sub" id="todoS"></p><ul class="checks" id="todo"></ul><details id="okBox"><summary id="okT"></summary><ul class="checks" id="okList"></ul></details></section>
+</div></div>
+
+<div id="v-cases" hidden><div class="in stackv"><section class="card">
+  <h2 id="casesH"></h2><p class="sub" id="casesS"></p>
+  <form class="quick" id="quick" novalidate><div class="f"><label for="qr">Initials or reference</label><input id="qr" maxlength="40" autocomplete="off"></div><div class="f"><label for="qe">Expected EFYC (S$)</label><input id="qe" inputmode="decimal" autocomplete="off"></div><button class="btn k">Quick add</button><button type="button" class="btn o" data-a="case">More details</button></form>
+  <p class="err mt" id="qErr" role="alert"></p></section>
+  <div class="board" id="board"></div><details class="card" id="doneBox"><summary id="doneT"></summary><div class="board" id="done"></div></details>
+</div></div>
+
+<div id="v-plan" hidden><div class="in stackv"><div class="seg" role="group" aria-label="Planning tool" id="planS"></div>
+<div id="p-sim"><div class="card" id="simC"><div class="txt"><h2>See what more business does</h2><p class="sub" id="simP"></p></div><div class="panel">
+      <dl class="pills" id="read" aria-live="polite"></dl>
+      <svg id="chart" role="img" aria-labelledby="chartD"></svg><p class="sr" id="chartD"></p>
+      <div class="sim">
+        <div><label class="lab2" for="sx"><span id="sxL"></span><output id="sxO" for="sx"></output></label><input type="range" id="sx" min="0" step="100"></div>
+        <div id="spBox"><label class="lab2" for="sp"><span>Persistency</span><output id="spO" for="sp"></output></label><input type="range" id="sp" min="75" max="100" step="0.01"></div>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Jump to"></div></div>
+      </div></div>
+<div id="p-pace"><section class="card"><h2>Set your pace</h2><p class="sub" id="paceS"></p><div id="paceBox"><p class="say" id="paceSay" aria-live="polite"></p>
+      <div class="sim"><div><label class="lab2" for="pc"><span>Cases a month</span><output id="pcO"></output></label><input type="range" id="pc" min="0" max="20" step="0.5"></div>
+      <div><label class="lab2" for="pa"><span>Average EFYC per case</span><output id="paO"></output></label><input type="range" id="pa" min="100" max="6000" step="50"></div></div>
+      <div class="months" id="months"></div><div class="mlab" id="mlab" aria-hidden="true"></div>
+      <div class="keys"><span><i style="background:var(--white)"></i>Even pace to target</span><span><i style="background:var(--peach)"></i>Your plan</span><span><i style="background:linear-gradient(var(--orange),var(--hot))"></i>Target reached</span></div>
+      <p class="note mt" id="paceN"></p></div></section></div>
+<div id="p-ways"><section class="card"><h2>Three ways to qualify</h2><p class="sub">You need only one, and you can't combine them. Choose one to use it across the tracker.</p><div class="mt" id="ways"></div><p class="note mt" id="waysN"></p></section></div>
+<div id="p-bonus" class="stackv"><section class="card"><h2 id="bonH"></h2><p class="sub">Your band rate applies to all your Year 1 commission, not just the part above the line. Persistency then decides how much of the bonus is paid.</p></section>
+  <div class="g2"><section class="card"><h3 id="ladT"></h3><div class="ladder mt" id="ladder"></div></section>
+  <section class="card"><h3>Persistency payout</h3><div class="ladder mt" id="pers"></div><h3 class="mt2">What moves your bonus</h3><dl class="kv mt" id="moves"></dl></section></div>
+  <section class="card"><h2>All commission years</h2><p class="sub">Only the Year 1 bonus counts in Prudential's MDRT report. Years 2 to 6 matter for your income.</p><div class="scroll mt"><table><thead><tr><th>Year</th><th class="r">Commission</th><th class="r">Rate</th><th class="r">Bonus</th></tr></thead><tbody id="renew"></tbody></table></div></section></div>
+</div></div>
+
+<div id="v-reports" hidden><div class="in stackv"><section class="card">
+  <div class="head"><div><h2 id="repH"></h2><p class="sub">Your latest report sets your official position. Paste it straight from Prudential's tracking page and the tracker fills in the figures.</p></div><button class="btn g" data-a="report">Add report</button></div>
+  <div id="repList" class="mt"></div>
+</section><section class="card"><div class="head"><div><h2>Cash incentives</h2><p class="sub">Everything you have added for this year, including those already in a report.</p></div><button class="btn o" data-a="inc">Add incentive</button></div><div class="its mt" id="incList"></div></section></div></div>
+
+<div id="v-setup" hidden><div class="in stackv"><section class="card"><h2>Setup</h2><p class="sub" id="setS"></p>
+  <form id="setF" class="mt" novalidate><div class="g2"><article class="panel"><h3>Targets (S$)</h3><div class="fs t mt" id="setT"></div><label class="tick mt"><input type="checkbox" id="s_ok">I've checked these against MDRT's official document</label></article>
+  <article class="panel"><h3>Your assumptions</h3><div class="fs mt"><div class="f"><label for="s_pers">Persistency (%)</label><input id="s_pers" inputmode="decimal"><small>Used until a report includes it.</small></div><div class="f"><label for="s_other">Renewal and other income (S$)</label><input id="s_other" inputmode="decimal"><small id="s_otherH"></small></div></div></article></div>
+  <p class="err mt" id="setE" role="alert"></p><div class="row mt"><button class="btn k">Save setup</button></div></form></section>
+  <section class="card"><h2>Backup</h2><p class="sub">Your data saves automatically to this artifact and only you can read it. A backup is a spare copy. Backups from the earlier HTML version work here too.</p>
+  <div class="row mt"><button class="btn o" data-a="export" id="exp">Download backup</button><button class="btn o" data-a="import">Restore backup</button><input type="file" id="file" accept=".json,application/json" hidden aria-label="Backup file"></div></section>
+</div></div>
+</main>
+<footer><div class="in"><div class="card"><p>A planning tool, not an official record. Prudential's report and MDRT's published requirements decide qualification. Estimates are for illustration and are not guaranteed.</p><p style="margin-top:12px">© <span id="yr"></span> Mike Goh</p></div></div></footer>
+<button id="take" hidden></button>
+
+<dialog id="caseD" aria-labelledby="cT"><form id="caseF" novalidate><h2 id="cT"></h2><div class="fs mt">
+  <div class="f"><label for="c_ref">Initials or reference</label><input id="c_ref" maxlength="40" autocomplete="off"></div><div class="f"><label for="c_efyc">Expected EFYC (S$)</label><input id="c_efyc" inputmode="decimal" autocomplete="off"></div>
+  <div class="f full"><label for="c_type">Type</label><select id="c_type"></select></div>
+  <div class="f"><label for="c_status">Stage</label><select id="c_status"></select></div><div class="f"><label for="c_prob">Likelihood (%)</label><input id="c_prob" inputmode="decimal"><small>Your estimate that it gets issued. Use 100 if you're certain.</small></div>
+  <div class="f"><label for="c_month">Expected month</label><select id="c_month"></select></div><div class="f"><label for="c_premium">Premium credit (S$), optional</label><input id="c_premium" inputmode="decimal"><small>Regular premium in full, single premium and top-ups at 6%, group at 10%.</small></div>
+  <div class="full"><label class="tick"><input type="checkbox" id="c_bonusable">Counts towards production bonus</label><label class="tick"><input type="checkbox" id="c_rp">Counts as Risk-Protection for MDRT</label><label class="tick"><input type="checkbox" id="c_own">Own case: I'm an owner or life assured, including jointly (5% cap)</label><label class="tick"><input type="checkbox" id="c_paid">Premium received and processed</label></div>
+</div><p class="err" id="cE" role="alert"></p><div class="foot"><button type="button" class="btn o d" data-a="caseDel" id="cDel" style="margin-right:auto">Delete</button><button type="button" class="btn o" data-a="close">Cancel</button><button class="btn k">Save case</button></div></form></dialog>
+
+<dialog id="repD" aria-labelledby="rT"><form id="repF" novalidate><h2 id="rT"></h2>
+  <div class="f mt"><label for="paste">Paste from Prudential</label><textarea id="paste" placeholder="Copy the whole table, including the title, and paste it here"></textarea><small id="pasteM" role="status">Works with the commission report and the summary report. Paste one, then the other.</small></div>
+  <button type="button" class="link" id="copyLast" data-a="copyLast">Only one or two figures changed? Start from my last report</button>
+  <div class="fs mt" id="repFs"></div><p class="sum mt" id="repSum" role="status"></p><fieldset class="three mt" id="incBox"><legend>Which of these are now in this report?</legend><p class="note" id="incHint"></p><div id="incTicks"></div></fieldset><label class="tick" id="issBox"><input type="checkbox" id="r_iss"><span id="issT"></span></label>
+  <p class="err" id="rE" role="alert"></p><div class="foot"><button type="button" class="btn o d" data-a="repDel" id="rDel" style="margin-right:auto">Delete</button><button type="button" class="btn o" data-a="close">Cancel</button><button class="btn k">Save report</button></div></form></dialog>
+<dialog id="addD" aria-labelledby="aT"><form method="dialog"><h2 id="aT">What would you like to add?</h2><div class="pick">
+  <button type="button" data-a="pick" data-v="case"><b>A case</b><span>Someone you're talking to, or a policy that's been issued</span></button>
+  <button type="button" data-a="pick" data-v="inc"><b>An incentive, bonus or allowance</b><span>Earned, but not in Prudential's report yet</span></button>
+  <button type="button" data-a="pick" data-v="report"><b>A Prudential report</b><span>Paste the latest figures to update your official position</span></button></div><div class="foot"><button class="btn o">Cancel</button></div></form></dialog>
+<dialog id="incD" aria-labelledby="iT"><form id="incF" novalidate><h2 id="iT"></h2><div class="fs mt">
+  <div class="f"><label for="i_name">Incentive name</label><input id="i_name" maxlength="60" autocomplete="off"><small>For example, the campaign it came from.</small></div><div class="f"><label for="i_amount">Amount (S$)</label><input id="i_amount" inputmode="decimal" autocomplete="off"></div>
+  <div class="f full"><label for="i_kind">Type</label><select id="i_kind"></select><small id="i_kindH"></small><label class="tick" id="i_okB"><input type="checkbox" id="i_ok">I've confirmed it was agency-wide and production-based</label></div><div class="f"><label for="i_due">Payment date, optional</label><input type="date" id="i_due"><small>Needed for the Income method.</small></div><div class="f"><label for="i_year">Counts towards</label><select id="i_year"></select><small>The year the challenge was issued, even if it pays in January.</small></div>
+  <fieldset class="three full"><legend>Status</legend><label><input type="radio" name="i_st" id="i_confirmed" value="confirmed">Confirmed. Reduces your shortfall now.</label><label><input type="radio" name="i_st" id="i_expected" value="expected">Expected. Shown, but not counted.</label><label><input type="radio" name="i_st" id="i_posted" value="posted">Already in a Prudential report. Not counted again.</label></fieldset>
+</div><p class="err" id="iE" role="alert"></p><div class="foot"><button type="button" class="btn o d" data-a="incDel" id="iDel" style="margin-right:auto">Delete</button><button type="button" class="btn o" data-a="close">Cancel</button><button class="btn k">Save incentive</button></div></form></dialog>
+<dialog id="ask" aria-labelledby="askT"><form method="dialog"><h2 id="askT"></h2><p class="mt" id="askP"></p><div class="foot"><button class="btn o" value="no">Cancel</button><button class="btn k" value="yes" id="askY"></button></div></form></dialog>
+<div id="toast" role="status" hidden><span id="toastT"></span><button id="toastU" hidden>Undo</button></div>
+
+<script>
+'use strict';
+{
+/* ===== 1. FIXED LISTS. Bonus tables and all figures live in the owner-only database, not here. ===== */
+let RATES=[],BANDS={},PERSIST=[];
+const TIERS=[['mdrt','MDRT'],['cot','COT'],['tot','TOT']];
+const METHODS=[['comm','Commission','targets','EFYC'],['prem','Premium','targetsP','premium credit'],['inc','Income','targetsI','EFYC']];
+const OWN_CAP=.05,RP_MIN=.5,INC_MIN=37747.6;
+const TYPES={life:['Life, CI, disability or long-term savings (regular premium)',true,true,'Life and protection'],shield:['PRUShield or PRUExtra',false,true,'Shield'],pa:['Personal accident or fracture care',false,true,'Accident'],ladyman:['PRULady or PRUMan',false,true,'PRULady or PRUMan'],rsp:['Recurring single premium',false,true,'Recurring single premium'],sp:['Single premium',false,true,'Single premium'],inv:['Unit trust, investment or advice fee',false,false,'Investment'],adj:['Chargeback or adjustment (use a minus figure)',true,true,'Adjustment']};
+const STATUS={talk:['In discussion',20],prop:['Proposed',50],sub:['Submitted',80],iss:['Issued',100],rep:['In report',0],lost:['Lost',0]},FLOW=['talk','prop','sub','iss'];
+/* What an extra amount is. A challenge counts for Income only if it is paid within the year; the others follow their own rules. */
+const KIND={cash:'Agency-wide challenge',qb:'Quarterly bonus',ba:'Business Allowance or award benefit'};
+const IST={confirmed:['Confirmed','ok'],expected:['Expected','warn'],posted:['In report','info']};
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const RF=[['eligible','YTD eligible EFYC',1],['bonusable','First-year bonusable EFYC',1],['own','Own case EFYC'],['y1','Year 1 earned commission bonus'],['quarterly','Quarterly bonus'],['cash','Cash incentives'],['ba','BA and award cash benefits'],['credits','YTD commission credits with bonus',1],['projected','Projected commission to 31 Dec'],['prem','YTD premium credits'],['premProj','Projected premium to 31 Dec'],['inc','YTD income credits, before bonus'],['incB','YTD income credits with bonus'],['incProj','Projected income to 31 Dec'],['min','Minimum commission achieved'],['persistency','Overall persistency (%)'],['y2','Year 2 earned commission'],['y3','Year 3 earned commission'],['y4','Year 4 earned commission'],['y5','Year 5 earned commission'],['y6','Year 6 earned commission'],['rp','Risk-Protection commission']];
+const RG={eligible:'Commission report',prem:'Summary report',persistency:'Bonus statement (optional)'};
+const VIEWS=[['overview','Home','M4 11l8-7 8 7v9h-5v-6H9v6H4z'],['cases','Cases','M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z'],['plan','Plan','M3 17l6-6 4 4 8-8M15 7h6v6'],['reports'],['setup']];
+const PLANS=[['sim','What if'],['pace','Pace'],['ways','Methods'],['bonus','Bonus']];
+
+/* ===== 2. CALCULATIONS ===== */
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+function bandIndex(lows,amt){let i=0;for(let k=0;k<lows.length;k++)if(amt>=lows[k])i=k;return i}
+function lowsFor(fy,commYear){const py=fy-commYear+1;const t=BANDS[py<2025?'old':py];return t?t[Math.min(commYear,4)-1]:null}
+function payout(p){for(const [min,pay] of PERSIST)if(p>=min)return pay;return 0}
+function bonusFor(fy,commYear,amt,p){const l=lowsFor(fy,commYear);if(!l||amt<=0)return{rate:0,bonus:0};const rate=RATES[bandIndex(l,amt)];return{rate,bonus:r2(amt*rate*payout(p)/10000)}}
+/* Smallest extra bonusable commission that reaches the target once the bonus on it is counted. */
+function efycNeeded(fy,target,bonusable,rest,p){
+  const l=lowsFor(fy,1),pay=payout(p)/100;
+  for(let i=0;i<l.length;i++){
+    const hi=i+1<l.length?l[i+1]:Infinity;if(hi<=bonusable)continue;
+    const k=RATES[i]/100*pay,x=Math.max(0,l[i]-bonusable,(target-rest-bonusable*k)/(1+k));
+    if(bonusable+x<hi)return Math.ceil(x*100-1e-6)/100;
+  }
+  return 0;
+}
+function latest(y){return y.reports.length?[...y.reports].sort((a,b)=>a.date<b.date?1:-1)[0]:null}
+const prob=c=>c.status==='rep'||c.status==='lost'?0:c.prob/100;
+/* Everything the page shows for one production year. */
+function model(st,fy){
+  const y=st.years[fy],rep=latest(y),v=k=>rep&&rep[k]!=null?rep[k]:0;
+  const pers=rep&&rep.persistency!=null?rep.persistency:y.persistency;
+  const extras=v('quarterly')+v('cash')+v('ba');
+  const live=st.cases.filter(c=>c.year===fy&&prob(c)>0);
+  const sum=(f,k='efyc')=>live.filter(f).reduce((s,c)=>s+(c[k]||0)*prob(c),0);
+  const cap=r2(y.targets.mdrt*OWN_CAP),ownPipe=sum(c=>c.own);
+  const ownAllowed=Math.min(ownPipe,Math.max(0,cap-v('own')));
+  const bonusableF=v('bonusable')+sum(c=>c.bonusable);
+  const eligibleF=v('eligible')+sum(c=>!c.own)+ownAllowed;
+  const bonusF=bonusFor(fy,1,bonusableF,pers).bonus;
+  // Items you know about that the latest report does not show yet.
+  const incs=(st.incentives||[]).filter(i=>i.year===fy),pend=r2(incs.filter(i=>i.status==='confirmed').reduce((a,i)=>a+i.amount,0)),maybe=r2(incs.filter(i=>i.status==='expected').reduce((a,i)=>a+i.amount,0));
+  const forInc=i=>i.kind!=='cash'||!!i.due&&i.due<=`${fy}-12-31`,late=st=>r2(incs.filter(i=>i.status===st&&!forInc(i)).reduce((a,i)=>a+i.amount,0)),notInc=late('confirmed'),maybeInc=r2(maybe-late('expected'));
+  const iss=c=>c.status==='iss',issOwn=Math.min(sum(c=>c.own&&iss(c)),Math.max(0,cap-v('own'))),issE=r2(sum(c=>!c.own&&iss(c))+issOwn),realB=v('bonusable')+sum(c=>c.bonusable&&iss(c));
+  const credits=v('credits'),forecast=live.length?r2(eligibleF+bonusF+extras+pend):r2(credits+pend);
+  // Other two methods. New commission and its bonus count equally towards Commission and Income.
+  const y1Now=bonusFor(fy,1,v('bonusable'),pers).bonus,otherInc=rep&&rep.incB!=null?r2(rep.incB-credits):null;
+  const incomeToCome=y.otherIncome!=null?Math.max(0,y.otherIncome-(otherInc||0)):0; // expected renewals not yet credited
+  const has={comm:!!rep,prem:!!rep&&rep.prem!=null,inc:!!rep&&rep.incB!=null};
+  const premOwn=sum(c=>c.own,'premium'),premPipe=sum(c=>!c.own,'premium')+Math.min(premOwn,y.targetsP.mdrt*OWN_CAP);
+  const issBonus=r2(bonusFor(fy,1,realB,pers).bonus-y1Now),issPrem=r2(sum(c=>c.status==='iss'&&!c.own,'premium')+Math.min(sum(c=>c.status==='iss'&&c.own,'premium'),y.targetsP.mdrt*OWN_CAP));
+  const now={comm:credits,prem:v('prem'),inc:v('incB')};
+  const later={comm:forecast,prem:r2(now.prem+premPipe),inc:r2(now.inc+forecast-credits-notInc+incomeToCome)};
+  const before={comm:v('eligible'),prem:now.prem,inc:rep&&rep.inc!=null?rep.inc:now.inc};
+  const proj={comm:rep?rep.projected:null,prem:rep?rep.premProj:null,inc:rep?rep.incProj:null};
+  const other=now.inc-credits+incomeToCome-notInc; // renewals and other income on top of commission credits
+  const goal=(k,t)=>y[METHODS.find(x=>x[0]===k)[2]][t];
+  /* Your real position: the report, plus confirmed incentives and issued cases still to be posted. */
+  const add=r2(pend+issE+issBonus),real={comm:r2(credits+add),prem:r2(now.prem+issPrem),inc:r2(now.inc+add-notInc+incomeToCome)},realRest=v('eligible')+issE+extras+pend;
+  /* Certain but still processing: submitted cases at 100%. Shown beside the real position, never inside it. */
+  const cs=c=>c.status==='sub'&&c.prob>=100,certs=live.filter(cs),capP=y.targetsP.mdrt*OWN_CAP,ownP=sum(c=>c.own&&iss(c),'premium');
+  const cE=r2(sum(c=>!c.own&&cs(c))+Math.min(sum(c=>c.own&&cs(c)),Math.max(0,cap-v('own')-issOwn))),cB=sum(c=>c.bonusable&&cs(c)),cBonus=r2(bonusFor(fy,1,realB+cB,pers).bonus-bonusFor(fy,1,realB,pers).bonus),cPrem=r2(sum(c=>!c.own&&cs(c),'premium')+Math.min(ownP+sum(c=>c.own&&cs(c),'premium'),capP)-Math.min(ownP,capP));
+  const cert={list:certs,bonus:cBonus,add:{comm:r2(cE+cBonus),inc:r2(cE+cBonus),prem:cPrem}};
+  const needM=(k,t,more=0,inc=false)=>{const T=goal(k,t),have=real[k]+(inc?cert.add[k]:0);if(have+(k==='prem'?0:more)>=T)return 0;if(k==='prem')return r2(T-have);
+    return efycNeeded(fy,T,realB+(inc?cB:0),realRest+(inc?cE:0)+more+(k==='inc'?other:0),pers)};
+  return{cert,incs,pend,maybe,notInc,maybeInc,issE,issBonus,issPrem,issN:live.filter(iss).length,real,realB,realRest,has,now,later,before,proj,goal,needM,otherInc,incomeToCome,y,rep,pers,extras,cap,live,credits,forecast,ownUsed:v('own'),bonusesNow:r2(credits-v('eligible')),
+    bonusable:v('bonusable'),bonusableF,rest:v('eligible')+extras,restF:eligibleF+extras,
+    rp:rep&&rep.rp!=null?rep.rp:null,rpPipe:sum(c=>c.rp),ownExcess:Math.max(0,ownPipe-ownAllowed),
+    need:t=>credits>=t?0:efycNeeded(fy,t,v('bonusable'),v('eligible')+extras,pers),
+    needF:t=>forecast>=t?0:efycNeeded(fy,t,bonusableF,eligibleF+extras,pers)};
+}
+function timeLeft(fy,now){ // months left in the production year, counting today
+  const s=Date.UTC(fy,0,1),e=Date.UTC(fy+1,0,1),t=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+  const days=Math.max(0,Math.round((e-Math.max(s,t))/864e5));return{days,months:days/((e-s)/864e5/12),started:t>=s};
+}
+/* Accepts "S$1,234.50". Returns null when blank, NaN when invalid. */
+function parseNum(s){s=String(s??'').replace(/[S$,\s%]/gi,'');if(!s)return null;return /^-?\d+(\.\d+)?$/.test(s)&&Math.abs(+s)<1e9?+s:NaN}
+/* Reads figures out of text copied from either Prudential tracking page. */
+function parseReport(txt){
+  const N='-?[\\d,]+(?:\\.\\d+)?',P='\\d+\\.\\d+\\s?%',ten=`(${N}(?:\\s+${N}){9})(?!\\S)`,out={},nums=s=>s.trim().split(/\s+/).map(x=>+x.replace(/,/g,''));
+  const s=txt.match(new RegExp(`${P}\\s+${P}\\s+${P}\\s+${ten}`)),c=txt.match(new RegExp(`${P}\\s+${ten}\\s+${P}`)),d=txt.match(/as at\s+(\d\d)-(\d\d)-(\d{4})/i);
+  if(c)['','own','bonusable','y1','quarterly','cash','ba','eligible','credits','projected'].forEach((k,i)=>{if(k)out[k]=nums(c[1])[i]});
+  if(s)['bonusable','eligible','credits','projected','prem','premProj','inc','incB','incProj','min'].forEach((k,i)=>out[k]=nums(s[1])[i]);
+  if(d&&(c||s))out.date=`${d[3]}-${d[2]}-${d[1]}`;return out;
+}
+
+/* ===== 3. STATE AND STORAGE ===== */
+const $=id=>document.getElementById(id),raw={years:null,reports:null,cases:null,config:null,incentives:null};
+let db=null,state=null,ready=false,edit=null,snapT,saving=0;
+const ui={view:'overview',year:null,tier:'mdrt',method:'comm',plan:'sim',x:null,pers:null,chip:null};
+let uidN=0;const uid=()=>'i'+Date.now().toString(36)+(uidN++)+Math.random().toString(36).slice(2,6);
+const num=(v,f=null)=>typeof v==='number'&&isFinite(v)?v:f;
+function build(){ // turns stored rows into the shape the calculations use
+  const b=raw.config.find(d=>d.id==='bonus');if(b){RATES=b.rates;PERSIST=b.persist.map(p=>[p.min,p.pay]);BANDS=Object.fromEntries(Object.entries(b.bands).map(([k,v])=>[k,[v.y1||null,v.y2,v.y3,v.y4]]))}
+  const s={years:{},cases:[]};
+  for(const y of raw.years)if(BANDS[y.id])s.years[y.id]={...y,persistency:num(y.persistency,85),avgCase:num(y.avgCase),perMonth:num(y.perMonth),otherIncome:num(y.otherIncome),reports:raw.reports.filter(r=>r.year===+y.id).map(r=>{const q={id:r.id,date:String(r.date)};for(const [k,,req] of RF)q[k]=num(r[k],req?0:null);return q})};
+  s.cases=raw.cases.filter(c=>num(c.efyc)!==null).map(c=>({...c,type:TYPES[c.type]?c.type:'life',status:STATUS[c.status]?c.status:'talk',prob:num(c.prob,0),month:num(c.month,0)}));
+  s.incentives=(raw.incentives||[]).filter(i=>num(i.amount)>0).map(i=>({...i,name:String(i.name||'Incentive'),due:/^\d{4}-\d\d-\d\d$/.test(i.due)?i.due:null,status:IST[i.status]?i.status:'expected',kind:KIND[i.kind]?i.kind:'cash'}));
+  state=s;
+}
+function boot(t,p){$('boot').hidden=false;$('bootT').textContent=t;$('bootP').textContent=p}
+function onData(){
+  if(['years','reports','cases','config'].some(k=>!raw[k]))return;build();
+  const ys=Object.keys(state.years).map(Number);if(!ys.length)return boot('Nothing to show yet','The targets and bonus tables have not been loaded into this tracker. Ask Claude to load them.');
+  if(!ys.includes(ui.year)){const n=new Date().getFullYear();ui.year=Math.min(Math.max(...ys),Math.max(Math.min(...ys),n))}
+  clearTimeout(snapT);$('boot').hidden=true;const first=!ready;ready=true;if(first){fillSetup();render();route()}else{document.querySelectorAll('.enter').forEach(e=>e.classList.remove('enter'));render()}
+}
+async function start(){
+  db=window.claude&&claude.use?await claude.use('db'):null;
+  if(!db)return boot('Your data is private to you','Open this page on claude.ai while signed in as its owner to see and edit your figures.');
+  snapT=setTimeout(()=>boot('Still trying to reach your data','Check your connection. The tracker will open by itself once it responds.'),10000);
+  for(const k of Object.keys(raw))db.collection(k).onSnapshot(s=>{if(s.metadata.fromCache&&!raw[k]&&!s.docs.length)return;raw[k]=s.docs.map(d=>({...d.data(),id:d.id}));onData()},()=>{if(k==='incentives'&&!ready){raw[k]=null;return toast("Couldn't load your incentives. Reload to try again.")}clearTimeout(snapT);if(!ready)boot("Couldn't open your data",'Reload the page to try again.');else toast('Lost the connection to your data. Reload before making changes.')});
+}
+/* Every change goes through here, so a failed save is always reported. */
+async function write(fn){saving++;$('save').textContent='Saving';try{await fn();$('save').textContent='Saved';return true}catch(e){$('save').textContent='Not saved';toast(e&&e.code==='quota_exceeded'?'Storage is full. Nothing was saved.':"That didn't save. Check your connection and try again.");return false}finally{saving--}}
+const put=(path,o)=>{const d={...o};delete d.id;return write(()=>db.doc(path).set(d))};
+const del=path=>write(()=>db.doc(path).delete());
+const patchYear=o=>write(()=>db.doc('years/'+ui.year).update(o));
+
+/* ===== 4. FORMATTING ===== */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>n==null?'—':(r2(n)<0?'−':'')+'S$'+Math.abs(n).toLocaleString('en-SG',{minimumFractionDigits:2,maximumFractionDigits:2});
+const whole=n=>(n<0?'−':'')+'S$'+Math.abs(Math.round(n)).toLocaleString('en-SG'),k=n=>'S$'+Math.round(n/1000)+'k';
+const dmy=d=>{const [y,m,x]=d.split('-');return +x+' '+(MONTHS[m-1]||'')+' '+y},tierName=t=>TIERS.find(x=>x[0]===t)[1];
+let toastT;function toast(m,undo){$('toastT').textContent=m;$('toastU').hidden=!undo;$('toastU').onclick=()=>{$('toast').hidden=true;undo()};$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,undo?9000:5000)}
+function ask(t,p,yes){$('askT').textContent=t;$('askP').textContent=p;$('askY').textContent=yes;const d=$('ask');d.returnValue='no';d.showModal();return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue==='yes'),{once:true}))}
+const fill=e=>e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');
+
+/* ===== 5. OVERVIEW ===== */
+let M=null,C=null;
+function context(){ // the curve: x is Year 1 commission (or premium), y is credit towards the goal
+  const m=M,meth=ui.method,p=ui.pers??m.pers,prem=meth==='prem';
+  const now=prem?m.real.prem:m.realB,add=prem?0:m.realRest-m.realB+(meth==='inc'?m.now.inc-m.credits+m.incomeToCome-m.notInc:0);
+  const total=x=>prem?x:add+x+bonusFor(ui.year,1,x,p).bonus,goal=m.goal(meth,ui.tier);
+  const reach=t=>{const g=m.goal(meth,t);return prem?g:efycNeeded(ui.year,g,0,add,p)};
+  const prev=state.years[ui.year-1]&&latest(state.years[ui.year-1]),repeat=!m.rep&&prev?(prem?prev.prem:prev.bonusable):null;
+  const max=Math.max(reach(ui.tier)*1.18,now*1.18,20000);
+  return{prem,now,add,total,goal,reach,repeat,max,p,x:Math.min(max,ui.x??repeat??now)};
+}
+function render(){
+  if(!ready)return;M=model(state,ui.year);
+  $('years').innerHTML=Object.keys(state.years).map(y=>`<button data-a="year" data-v="${esc(y)}" aria-pressed="${+y===ui.year}">${esc(y)}</button>`).join('');
+  $('tiers').innerHTML=TIERS.map(([t,l])=>`<button data-a="tier" data-v="${t}" aria-pressed="${t===ui.tier}">${l}</button>`).join('');
+  overview();cases();bonus();reports();
+  if(!document.querySelector('#setF :focus')&&!setDirty)fillSetup();
+}
+function overview(){
+  const m=M,meth=ui.method,name=tierName(ui.tier),T=m.goal(meth,ui.tier),off=m.now[meth],real=m.real[meth],mn=METHODS.find(x=>x[0]===meth)[1].toLowerCase(),prem=meth==='prem',prov=m.y.confirmed?'':` The ${ui.year} target is provisional.`,has=m.rep&&m.has[meth],known=has||!m.rep&&real>0,need=m.needM(meth,ui.tier),short=r2(T-real);
+  $('word').textContent=name;$('meths').innerHTML=METHODS.map(([id,l])=>`<button data-a="method" data-v="${id}" aria-pressed="${id===meth}">${l}</button>`).join('');
+  const say=(h,l)=>{$('h1').textContent=h;$('lede').textContent=l};
+  if(m.rep&&!has)say(`No ${mn} figures yet`,`Update your latest report and paste in Prudential's summary report.`);
+  else if(off>=T)say(`You're past the ${name} target`,`Prudential's report shows ${money(off-T)} above it.${prov}`);
+  else if(short<=0)say(`Enough for ${name} once it's posted`,`Prudential's report is ${money(T-off)} short, and your unposted items cover it.${prov}`);
+  else if(prem)say(`${whole(need)} of premium credit to go`,`Regular premium counts in full. Single premium counts at 6%.${prov}`);
+  else say(`${whole(need)} of commission to write`,`With its Year 1 bonus, that closes your ${whole(short)} credit gap to ${name}.${prov}`);
+  const po=has?Math.min(100,off/T*100):0,pr=known?Math.min(100,real/T*100):0; // dark arc: known to you but not posted
+  for(const [id,p] of [['ringP',po],['ringR',pr]]){const e=$(id);e.setAttribute('stroke-dashoffset',100-p);e.style.strokeDashoffset=100-p;e.style.opacity=p?1:0}
+  $('ringT').textContent=known?Math.floor(real/T*100)+'%':'—';$('ringS').innerHTML=known?`${whole(real)}<br>of ${whole(T)}`:m.rep?'No figures yet':`No report<br>for ${ui.year} yet`;
+  $('ringK').hidden=!(pr-po>.05);$('ringD').textContent=known?`${Math.floor(real/T*100)}% of the ${name} ${mn} target, including items not posted yet`:'No progress to show yet';
+  $('dots').innerHTML=Array.from({length:24},(_,i)=>i/24*100>pr+1.5&&i/24*100<98.5?`<circle cx="${110+88*Math.sin(i/12*Math.PI)}" cy="${110-88*Math.cos(i/12*Math.PI)}" r="1.8" fill="var(--soft)" opacity=".45"/>`:'').join('');
+  ledger(T,real,short,known);sim();ways();pace();checks();
+}
+const incRow=i=>`<button class="it" data-a="inc" data-v="${esc(i.id)}"><span>${esc(i.name)}</span><span class="st ${IST[i.status][1]}">${IST[i.status][0]}</span><b>${money(i.amount)}</b></button>`;
+/* The working behind the headline, line by line, in the same order the calculation runs. */
+function ledger(T,real,short,known){
+  const m=M,meth=ui.method,prem=meth==='prem',name=tierName(ui.tier),row=(l,sub,v,b='<i></i>',more='')=>`<div class="lr"><span>${l}<small>${sub}</small></span><b>${v}</b>${b}${more}</div>`,open=m.incs.filter(i=>i.status!=='posted');
+  const issued=m.live.filter(c=>c.status==='iss'),noP=issued.filter(c=>c.premium==null).length,issV=prem?m.issPrem:r2(m.issE+m.issBonus);
+  let h=row("Prudential's report",m.rep?`As at ${dmy(m.rep.date)}`:'None added yet',m.rep&&m.has[meth]?money(m.now[meth]):'—',`<button class="lb" data-a="report" ${m.rep&&!m.has[meth]?`data-v="${esc(m.rep.id)}"`:''}>${m.rep?'Update':'Add'}</button>`);
+  h+=prem?row('Cash incentives',"These don't count towards Premium",'—'):row('Incentives not posted',meth==='inc'&&m.notInc?`${money(m.notInc)} left out: no ${ui.year} payment date`:m.maybe?`${money(m.maybe)} more is expected`:open.length?'Confirmed by you':'Earned, but not in the report yet',money(meth==='inc'?r2(m.pend-m.notInc):m.pend),'<button class="lb" data-a="inc" aria-label="Add incentive">Add</button>',open.length?`<div class="its">${open.map(incRow).join('')}</div>`:'');
+  h+=row('Issued, not reported',!issued.length?'Policies issued since the report':prem?`${issued.length} case${issued.length>1?'s':''}`+(noP?`, ${noP} without a premium figure`:''):`${issued.length} case${issued.length>1?'s':''}, including ${money(m.issBonus)} bonus`,money(issV),'<button class="lb" data-a="issued" aria-label="Add issued case">Add</button>');
+  if(meth==='inc'&&m.incomeToCome)h+=row('Renewals still to come','From your Setup estimate',money(m.incomeToCome));
+  h+=`<div class="lr tot"><span>Your real position</span><b>${known?money(real):'—'}</b><i></i></div>`;$('led').innerHTML=h;
+  $('gap').hidden=!!m.rep&&!known;$('gap').className='gap'+(short<=0?' ok':'');$('gap').innerHTML=`<span>${short<=0?`Above ${name} by`:`Credit gap to ${name}`}</span><b>${money(Math.abs(short))}</b>`;
+  const ct=m.cert,cn=ct.list.length,cv=ct.add[meth],left=r2(short-cv),cw=m.needM(meth,ui.tier,0,true),noC=ct.list.filter(c=>c.premium==null).length;
+  $('cert').hidden=!!m.rep&&!known;$('cert').innerHTML='<div class="led">'+row('Certain, still processing',!cn?'Submitted cases you are sure of':prem?`${cn} case${cn>1?'s':''}`+(noC?`, ${noC} without a premium figure`:''):`${cn} case${cn>1?'s':''}, including ${money(ct.bonus)} bonus`,money(cv),'<button class="lb" data-a="certain" aria-label="Add a certain case">Add</button>',cn?`<div class="its">${ct.list.map(c=>`<button class="it" data-a="case" data-v="${esc(c.id)}"><span>${esc(c.ref)}</span><b>${prem&&c.premium==null?'No premium':money(prem?c.premium:c.efyc)}</b></button>`).join('')}</div>`:'')+'</div>'+
+    (cn?`<div class="after"><span>${left<=0?`Above ${name} by`:'Credit gap with these'}</span><b class="${left<=0?'big':''}">${money(Math.abs(left))}</b>`+(left>0?`<span>${prem?'Premium credit':'Commission'} still to write</span><b class="big">${whole(cw)}</b>`:'')+`<p>Not in your real position until they're issued.</p></div>`:'');
+  const talk=m.live.filter(c=>c.status!=='iss'&&!ct.list.includes(c)),n=[];
+  const mb=meth==='inc'?m.maybeInc:m.maybe,due=meth==='comm'&&m.rep&&m.rep.projected!=null&&new Date()<new Date(ui.year+1,0,1)?r2(m.rep.projected-m.credits):0;
+  if(!prem&&mb&&short>0){const w=m.needM(meth,ui.tier,mb);n.push(w?`If the expected incentives are confirmed, you'd need ${whole(w)} instead.`:'The expected incentives would cover the rest if confirmed.')}
+  if(talk.length)n.push(`You also have ${talk.length} ${cn?'other ':''}open case${talk.length>1?'s':''} that ${talk.length>1?"aren't":"isn't"} counted here.`);
+  if(due>.05&&short>0){const w=m.needM(meth,ui.tier,due);n.push(`Prudential also projects ${money(due)} more from existing policies by 31 Dec. ${w?`If it's all paid, you'd need ${whole(w)} instead.`:'If it\'s all paid, that covers the rest.'}`)}
+  if(meth==='inc'&&m.notInc)n.push(`Income counts a challenge only if it's paid in ${ui.year}. Add the payment date to any that were.`);$('ledN').textContent=n.join(' ');$('ledN').hidden=!n.length;
+}
+/* Switching method: the card stays still. Its text drifts in from the side of the tab you chose while the ring glides to its new value. */
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+let soft=[];
+function deal(change,dir){
+  change();soft.forEach(a=>a.cancel());soft=[];if(calm()||!$('h1').animate)return;
+  const go=(e,x,delay)=>soft.push(e.animate([{opacity:0,transform:`translateX(${x}px)`},{opacity:1,transform:'none'}],{duration:500,delay,easing:'cubic-bezier(.25,.6,.3,1)',fill:'backwards'}));
+  go($('h1'),dir*14,0);go($('lede'),dir*14,50);go($('ringT'),0,80);go($('ringS'),0,120);go($('led'),0,60);go($('gap'),0,120);go($('cert'),0,150);
+}
+function sim(){
+  C=context();const c=C,s=$('sx'),t=tierName(ui.tier);
+  s.max=Math.ceil(c.max/100)*100;s.value=c.x;$('sxL').textContent=c.prem?'Premium credit':'Year 1 commission';
+  $('sp').value=c.p;$('spBox').hidden=c.prem;
+  const ch=[];if(M.rep)ch.push(['now','Today',c.now]);if(c.repeat!=null)ch.push(['repeat',`Repeat ${ui.year-1}`,c.repeat]);
+  if(!c.prem){const l=lowsFor(ui.year,1),i=bandIndex(l,c.now);if(i+1<l.length&&M.rep)ch.push(['band',`Next bonus band (${RATES[i+1]}%)`,l[i+1]])}
+  if(M.live.length)ch.push(['likely','Open cases land',c.prem?M.later.prem:M.bonusableF]);
+  ch.push(['goal',`Reach ${t}`,c.reach(ui.tier)]);C.chips=ch;
+  $('chips').innerHTML=ch.map(([id,l])=>`<button data-a="chip" data-v="${id}" aria-pressed="${ui.chip===id}">${esc(l)}</button>`).join('')+(ui.pers!=null&&!c.prem?'<button data-a="persReset">Reset persistency</button>':'');
+  $('simP').textContent=`Starts from your real position by ${METHODS.find(x=>x[0]===ui.method)[1]}. Drag the bright bar or use the sliders. Blue bars fall short of ${t} and peach bars reach it.${c.prem?' Single premium counts at 6%.':''}`;readout(ui.view==='plan'&&ui.plan==='sim');
+}
+function readout(glide){
+  const c=C,x=c.x,b=c.prem?{rate:0,bonus:0}:bonusFor(ui.year,1,x,c.p),tot=c.total(x),g=r2(tot-c.goal),t=tierName(ui.tier);
+  $('sxO').textContent=whole(x);$('spO').textContent=c.p.toFixed(2)+'%';$('sx').setAttribute('aria-valuetext',`${whole(x)}, total ${whole(tot)}`);fill($('sx'));fill($('sp'));
+  const cells=[[c.prem?'Premium credit':'Commission',whole(x),x>c.now+1&&M.rep?`${whole(x-c.now)} more than today`:M.rep?'Where you are':'For the year']];
+  if(!c.prem)cells.push(['Year 1 bonus',whole(b.bonus),`${b.rate}% band, ${payout(c.p)}% paid`]);
+  if(!c.prem)cells.push(['Total credit',whole(tot),c.add>0?`${whole(c.add)} from elsewhere`:'Commission and bonus']);
+  cells.push([g>=0?`Clears ${t} by`:`Credit gap to ${t}`,whole(Math.abs(g)),g>=0?'Target met':`${(tot/c.goal*100).toFixed(0)}% of target`,'key'+(g>=0?' met':'')]);
+  if(!c.prem){const w=g>=0?0:efycNeeded(ui.year,c.goal,x,c.add+x,c.p);cells.push(['Commission to write',w?whole(w):'None',w?`Extra bonus covers the other ${whole(Math.round(-g)-Math.round(w))}`:`${t} is reached at this point`,'wide'])}
+  $('read').innerHTML=cells.map(([a,v,n,cl=''])=>`<div class="pill ${cl}"><dt>${a}<small>${n}</small></dt><dd>${v}</dd></div>`).join('');
+  $('chartD').textContent=`Credit rises with commission. At ${whole(x)}, total credit is ${whole(tot)} against the ${t} target of ${whole(c.goal)}.`;glide?slide(x):(cancelAnimationFrame(raf),drawX=x,raf=requestAnimationFrame(draw));
+}
+let geo=null,drawX=null,raf=0;
+function slide(to){ // eases the bright bar to its new place; the figures update at once
+  cancelAnimationFrame(raf);if(drawX==null||calm()||!$('chart').clientWidth){drawX=to;return draw()}
+  const from=Math.min(drawX,C.max),t0=performance.now(),step=t=>{const p=Math.min(1,Math.max(0,(t-t0)/320)),e=1-Math.pow(1-p,4);drawX=from+(to-from)*e;draw();if(p<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step);
+}
+function draw(){ // one redraw per frame at most
+  const s=$('chart'),W=s.clientWidth,H=s.clientHeight;if(!W||!C)return;const c=C,T=34,B=28,n=W<520?7:11,bw=Math.min(54,W/n*.68),hw=bw*1.22,dx=Math.min(drawX??c.x,c.max);
+  const top=Math.max(c.total(c.max),c.goal)*1.04,X=v=>hw/2+v/c.max*(W-hw),Y=v=>H-B-Math.max(0,v)/top*(H-T-B);geo={L:hw/2,R:hw/2,W};
+  const bar=(x,y,w,a)=>{const h=H-B-y,r=Math.min(12,w/2,h);return `<path d="M${x-w/2} ${H-B}V${y+r}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}V${H-B}Z" ${a}/>`},hx=X(dx),hy=Y(c.total(dx)),gy=Y(c.goal);
+  let o='';for(let i=0;i<n;i++){const v=c.max*(i+.5)/n,t=c.total(v),gap=Math.abs(X(v)-hx),op=Math.max(0,Math.min(1,(gap-hw*.62)/(bw*.5)));if(op)o+=bar(X(v),Y(t),bw,`fill="${t>=c.goal?'var(--peach)':'var(--ice)'}" opacity="${(op*.85).toFixed(2)}"`)}
+  let lines='',last=-99;for(const [t,l] of [...TIERS].reverse()){const g=M.goal(ui.method,t),y=Y(g);if(g>top||y-last<22)continue;last=y;const on=t===ui.tier;lines+=`<path d="M0 ${y}H${W}" stroke="var(--soft)" stroke-width="${on?2:1}" stroke-dasharray="4 4" opacity="${on?.8:.35}"/><text x="2" y="${y-7}" class="${on?'hot':''}">${l} ${whole(g)}</text>`}
+  const step=[5e3,1e4,2e4,25e3,5e4,1e5,2e5,25e4,5e5].find(v=>c.max/v<=(W<520?4:8))||1e6;let ticks='';for(let q=step;q<c.max*.97;q+=step)ticks+=`<text x="${X(q)}" y="${H-7}" text-anchor="middle">${k(q)}</text>`;
+  const nx=X(c.now),today=M.rep&&Math.abs(nx-hx)>hw*1.1?`<g>${bar(nx,Y(c.total(c.now)),bw,'fill="rgba(255,255,255,.55)" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"')}<text x="${nx}" y="${H-B-10}" text-anchor="middle" class="hot">Today</text></g>`:'',lab=whole(c.total(dx)),lw=lab.length*8+18,lx=Math.max(lw/2,Math.min(W-lw/2,hx)),dot=hy<=gy+1?Math.max(gy,hy+16):hy+20;
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  s.innerHTML=`<defs><linearGradient id="hb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sun)"/><stop offset="1" style="stop-color:var(--orange)"/></linearGradient><radialGradient id="hg"><stop offset="0" stop-color="#FB852D" stop-opacity=".5"/><stop offset="1" stop-color="#FB852D" stop-opacity="0"/></radialGradient></defs>${o}${today}${lines}<path d="M0 ${H-B}H${W}" stroke="var(--soft)" opacity=".4"/>${ticks}<ellipse cx="${hx}" cy="${H-B}" rx="${hw*.85}" ry="14" fill="url(#hg)"/>${bar(hx,hy,hw,'fill="url(#hb)"')}`+
+    (H-B-hy>34?`<circle cx="${hx}" cy="${dot}" r="9" fill="var(--white)"/>`:'')+`<rect x="${lx-lw/2}" y="${hy-31}" width="${lw}" height="24" rx="12" fill="var(--white)"/><text x="${lx}" y="${hy-14}" text-anchor="middle" class="hot">${lab}</text>`;
+}
+function setX(v,chip=null){ui.x=Math.max(0,Math.min(C.max,v));ui.chip=chip;C.x=ui.x;$('sx').value=ui.x;document.querySelectorAll('#chips [data-a=chip]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===chip));readout(!!chip)}
+function ways(){
+  const rows=METHODS.map(([id,l])=>{const g=M.goal(id,ui.tier),best=Math.max(M.proj[id]??0,M.real[id]);return{id,l,g,best,share:best/g,has:M.has[id]}}),top=rows.filter(r=>r.has).sort((a,b)=>b.share-a.share)[0];
+  if(!$('ways').children.length)$('ways').innerHTML=rows.map(r=>`<button class="way" data-a="method" data-v="${r.id}"><span class="h"></span><span class="tube"><i style="transform:translateX(-100%)"></i></span><p></p></button>`).join('');
+  rows.forEach((r,i)=>{const x=M.needM(r.id,ui.tier),b=$('ways').children[i];b.setAttribute('aria-pressed',r.id===ui.method);
+    const gap=Math.max(0,Math.round(r.g-M.real[r.id])),no=M.rep&&!r.has;b.firstChild.innerHTML=`<span>${r.l}${r===top?'<small>Closest</small>':''}</span><span class="of">${no?'No figures':`${whole(M.real[r.id])} of ${whole(r.g)}`}</span>`;
+    b.querySelector('i').style.transform=`translateX(${Math.min(100,M.real[r.id]/r.g*100)-100}%)`;
+b.lastChild.innerHTML=no?'<span>Add the summary report to see this</span>':!gap?'<span class="go"><span>Target reached</span></span>':`<span><span>Credit gap</span><span>${whole(gap)}</span></span>`+(r.id==='prem'?'<span><span>Extra bonus</span><span>Not counted</span></span>':`<span><span>Less extra bonus</span><span>−${whole(gap-Math.round(x))}</span></span>`)+`<span class="go"><span>${r.id==='prem'?'Premium credit':'Commission'} to write</span><strong>${whole(x)}</strong></span>`});
+  const need=M.goal('inc',ui.tier)-M.goal('comm',ui.tier);$('waysN').textContent=`New commission also raises your Year 1 bonus, so you write less than the gap. That holds only for business that earns the production bonus, at ${M.pers.toFixed(2)}% persistency. New commission and its bonus count equally under Commission and Income. Income is the easier route only once renewal and other income passes ${whole(need)}.`+(M.otherInc!=null?` Yours is ${money(M.otherInc)} so far.`:'');
+}
+function pace(){
+  const n=new Date(),yr=ui.year,first=n.getFullYear()<yr?0:n.getFullYear()>yr?12:n.getMonth()+(n.getDate()>15?1:0),over=first>11;
+  $('paceBox').hidden=over;const next=state.years[yr+1];
+  $('paceS').innerHTML=over?`There isn't a full month left in ${yr}.`+(next?` <button class="btn k" data-a="year" data-v="${yr+1}" style="margin-left:8px">Plan ${yr+1}</button>`:''):ui.method==='prem'?'Pace is planned in commission, so this shows the Commission method.':'Move the sliders until the plan feels realistic.';
+  if(over)return;
+  const pc=$('pc'),pa=$('pa');if(document.activeElement!==pc)pc.value=M.y.perMonth??4;if(document.activeElement!==pa)pa.value=M.y.avgCase??1000;
+  $('paceN').textContent=M.y.perMonth==null&&M.y.avgCase==null?'These starting values are examples. Set your own and they will be remembered.':'Your pace is saved for this year.';paceDraw(first);
+}
+function paceDraw(first){
+  if(first==null){const n=new Date();first=n.getFullYear()<ui.year?0:n.getMonth()+(n.getDate()>15?1:0)}
+  const cs=+$('pc').value,av=+$('pa').value,meth=ui.method==='prem'?'comm':ui.method,g=M.goal(meth,ui.tier),add=M.realRest-M.realB+(meth==='inc'?M.now.inc-M.credits+M.incomeToCome-M.notInc:0),t=tierName(ui.tier);
+  const tot=x=>add+x+bonusFor(ui.year,1,x,M.pers).bonus,v=MONTHS.map((_,i)=>i<first?(M.rep?M.real[meth]:0):tot(M.realB+(i-first+1)*cs*av)),top=Math.max(g,...v)*1.1,hit=v.findIndex(a=>a>=g);
+  $('pcO').textContent=cs;$('paO').textContent=whole(av);fill($('pc'));fill($('pa'));
+  const need=M.needM(meth,ui.tier),per=av?Math.ceil(need/av/(12-first)*10)/10:0;
+  $('paceSay').textContent=hit>=0?`You'd pass ${t} in ${MONTHS[hit]}, finishing at ${whole(v[11])}.`:`You'd finish at ${whole(v[11])}, ${whole(g-v[11])} short of ${t}. It takes ${per} cases a month at this size.`;
+  const box=$('months');if(!box.children.length)box.innerHTML='<div class="mo"><u></u><i style="transform:translateY(100%)"></i></div>'.repeat(12)+'<div class="goal"><span></span></div>';
+  v.forEach((a,i)=>{const e=box.children[i];e.className='mo'+(a>=g?' hit':'');e.title=`${MONTHS[i]}: ${whole(a)}`;e.firstChild.style.height=g*(i+1)/12/top*100+'%';e.lastChild.style.transform=`translateY(${100-Math.max(0,a)/top*100}%)`});
+  box.lastChild.style.bottom=g/top*100+'%';box.lastChild.firstChild.textContent=`${t} ${whole(g)}`;
+  $('months').setAttribute('role','img');$('months').setAttribute('aria-label',`Running total by month, ending at ${whole(v[11])} against ${whole(g)}`);$('mlab').innerHTML=MONTHS.map(m=>`<span>${innerWidth<520?m[0]:m}</span>`).join('');
+}
+function checks(){
+  const o=[],add=(s,l,t)=>o.push([s,l,t]),m=M,r=m.rep,min=m.y.targets.mdrt*RP_MIN;
+  if(m.rp==null)add('info','Likely met',`At least ${whole(min)} must come from Risk-Protection products. Prudential's guide lists its life, endowment, health and group plans under that heading. Check only if much of your commission comes from unit trusts.`);
+  else m.rp>=min?add('ok','Met',`${money(m.rp)} of Risk-Protection commission, above the ${whole(min)} minimum.`):add('bad','Short',`${money(m.rp)} of Risk-Protection commission against a ${whole(min)} minimum. Open cases may add ${money(m.rpPipe)}.`);
+  const pi=PERSIST.findIndex(p=>m.pers>=p[0]),mar=r2(m.pers-PERSIST[pi][0]);
+  if(pi===PERSIST.length-1)add('bad','No payout','Persistency is too low for any production bonus.');else add(mar<1?'warn':'ok',mar<1?'Close call':'Clear',`Persistency is ${mar.toFixed(2)} points above the ${PERSIST[pi][0]}% line. The figure at 31 Dec is the one that counts. Falling below the line cuts the bonus payout from ${PERSIST[pi][1]}% to ${PERSIST[pi+1][1]}%.`);
+  if(!m.y.confirmed)add('warn','Confirm',`The ${ui.year} targets are carried over from the year before. Update them in Setup once MDRT publishes the new ones.`);
+  for(const i of m.incs)if(i.status!=='posted'&&i.due){const today=new Date(),t=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    if(+i.due.slice(0,4)>ui.year){if(i.kind==='cash')add('info','Timing',`${esc(i.name)} is paid in ${i.due.slice(0,4)}. It can count for ${ui.year} under Commission if the challenge was issued in ${ui.year}, but not under Income.`)}else if(i.due<t)add('warn','Overdue',`${esc(i.name)} was due to post by ${dmy(i.due)}. Check whether it's in your report.`)}
+  {const d=new Date(),w=[...m.live.filter(c=>c.status==='iss'),...m.cert.list],q=w.filter(c=>!c.paid).length,k=w.length-q,Y=ui.year,on=d.getFullYear()===Y&&d.getMonth()>=10||d.getFullYear()===Y+1&&!d.getMonth();if(k&&on)add('info','Timing',`Premium is in for ${k} case${k>1?'s':''} not in your report yet. The commission must still be credited by 10 Jan ${Y+1} to count for ${Y}.`);if(q&&on)add('warn','Timing',`${q} case${q>1?'s aren\'t':' isn\'t'} in your report yet. To count for ${Y}, the premium must be received and processed by 31 Dec ${Y} and the commission credited by 10 Jan ${Y+1}. If the first GIRO is in January, it counts for ${Y+1}.`)}
+  {const q=m.incs.filter(i=>i.status==='confirmed'&&i.kind==='cash'&&!i.ok).length;if(q)add('warn','Check',`${q>1?`Your ${q} unposted challenge incentives count only if they`:'Your unposted challenge incentive counts only if it'} came from One Agency-wide, production-based challenges. Trips, encashed trips and discretionary challenges don't count. Open each one to confirm.`)}
+  if(r&&!r.ba&&!m.incs.some(i=>i.kind==='ba'))add('warn','Not included',`Your report shows no Business Allowance or award benefits. If you've qualified for an award, up to 12 months of allowance can count. Check that the award is updated in PRURAISe.`);
+  add('info','Benefits',"Prudential's own MDRT benefits and rewards also need an average premium payment rate of 92%. Ask your agency for yours, as it may differ from your persistency.");
+  if(!r)add('info','Waiting',`Add your first ${ui.year} report to run the report checks.`);
+  else{
+    const d=r2(r.credits-parts(r));Math.abs(d)<=.05?add('ok','Matches','Your report adds up.'):add('bad','Mismatch',`Your report's total differs from its parts by ${money(d)}. Check the figures.`);
+    if(r.y1!=null){const x=r2(r.y1-bonusFor(ui.year,1,r.bonusable,m.pers).bonus);Math.abs(x)<=.05?add('ok','Matches',"Prudential's Year 1 bonus agrees with the bonus tables."):add('warn','Differs',`Prudential's Year 1 bonus differs from the tables by ${money(x)}. Check the persistency figure.`)}
+    const u=r2(r.eligible-r.bonusable-(r.own||0));if(u>.05)add('info','Ask agency',`${money(u)} of eligible EFYC isn't explained by bonusable EFYC or own cases. It's usually plans that count towards MDRT but earn no bonus, such as PRUShield, PRUExtra or recurring single premium.`);
+    if(r.min!=null)r.min>=INC_MIN?add('ok','Met',`Prudential shows ${whole(r.min)} of new-business income, above the ${whole(INC_MIN)} the Income method needs.`):add('info','Income only',`Prudential shows ${whole(r.min)} of new-business income. The Income method needs ${whole(INC_MIN)}.`);
+    const age=Math.floor((Date.now()-Date.parse(r.date))/864e5);if(age>35&&timeLeft(ui.year,new Date()).days>0)add('warn','Out of date',`Your latest report is ${age} days old.`)}
+  m.ownExcess>0||m.ownUsed>m.cap?add('warn','Over cap',`Own-case credit stops at ${money(m.cap)}. The forecast leaves out ${money(m.ownExcess)}.`):add('ok','Within cap',`Own cases use ${money(m.ownUsed)} of the ${money(m.cap)} cap.`);
+  const li=([s,l,t])=>`<li><span class="st ${s}">${l}</span><span>${t}</span></li>`,W=['bad','warn','info','ok'],srt=a=>a.sort((x,y)=>W.indexOf(x[0])-W.indexOf(y[0])).map(li).join(''),hot=o.filter(x=>x[0]==='bad'||x[0]==='warn'),rest=o.filter(x=>x[0]!=='bad'&&x[0]!=='warn');
+  $('todoS').textContent=hot.length?'These could stop you qualifying even when the total looks right.':'Nothing urgent right now.';$('todo').innerHTML=srt(hot);$('okBox').hidden=!rest.length;$('okT').textContent=`${rest.length} other check${rest.length===1?'':'s'}`;$('okList').innerHTML=srt(rest);
+}
+const parts=r=>r2((r.eligible||0)+(r.y1||0)+(r.quarterly||0)+(r.cash||0)+(r.ba||0));
+
+/* ===== 6. CASES ===== */
+let fresh=null; // the card just added or moved, so only that one animates
+const mark=id=>{fresh=id;setTimeout(()=>{if(fresh===id)fresh=null},700);return id};
+function cases(){
+  const list=state.cases.filter(c=>c.year===ui.year).sort((a,b)=>a.month-b.month||b.efyc-a.efyc),live=M.live,w=live.reduce((s,c)=>s+c.efyc*prob(c),0),g=M.goal('comm',ui.tier),t=tierName(ui.tier);
+  $('casesH').textContent=live.length?`${whole(w)} likely from ${live.length} open case${live.length>1?'s':''}`:`Your ${ui.year} cases`;
+  $('casesS').textContent=live.length?`If they land as expected you reach ${whole(M.forecast)}, or ${(M.forecast/g*100).toFixed(0)}% of ${t} by commission.`:'Add what you are working on and see how close it gets you. Use initials, not full client names.';
+  const card=c=>{const i=FLOW.indexOf(c.status);return `<article class="kase ${c.id===fresh?'new':''}" draggable="true" data-id="${esc(c.id)}"><b>${esc(c.ref)}${c.status==='iss'||c.status==='rep'?'<svg viewBox="0 0 22 22" role="img" aria-label="Issued"><circle cx="11" cy="11" r="11" fill="var(--mint)"/><path d="M6.5 11.5l3 3 6-6.5" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>':''}</b><strong>${whole(c.efyc)}</strong><p>${TYPES[c.type][3]}, ${MONTHS[c.month]||''}${i>=0?`, ${c.prob}% likely`:''}${c.own?', own case':''}</p><div class="row">${i>=0?`<button class="mini" data-a="move" data-v="${esc(c.id)}" data-d="-1" ${i===0?'disabled':''} aria-label="Move ${esc(c.ref)} back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="mini" data-a="move" data-v="${esc(c.id)}" data-d="1" aria-label="Move ${esc(c.ref)} to ${i===3?'In report':STATUS[FLOW[i+1]][0]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:''}<button class="mini" style="margin-left:auto" data-a="case" data-v="${esc(c.id)}" aria-label="Edit ${esc(c.ref)}">Edit</button></div></article>`};
+  const col=(s,hint)=>{const a=list.filter(c=>c.status===s);return `<section class="col" data-s="${s}" aria-label="${STATUS[s][0]}"><header>${STATUS[s][0]}<span>${a.length?whole(a.reduce((x,c)=>x+c.efyc,0)):''}</span></header>${a.map(card).join('')||`<p class="empty">${hint}</p>`}</section>`};
+  $('board').innerHTML=col('talk','New conversations start here.')+col('prop','Move a case here once you have proposed.')+col('sub','Applications with Prudential.')+col('iss','Issued, but not in your latest report yet.');
+  const n=list.filter(c=>!FLOW.includes(c.status)).length;$('doneBox').hidden=!n;$('doneT').textContent=`${n} in report or lost`;$('done').innerHTML=n?col('rep','None')+col('lost','None'):'';
+}
+function moveTo(id,s){const c=state.cases.find(x=>x.id===id);if(!c||c.status===s)return;const old={...c};mark(id);put('cases/'+id,{...c,status:s,prob:STATUS[s][1]}).then(ok=>ok&&toast(`${c.ref} moved to ${STATUS[s][0]}.`,()=>put('cases/'+id,old)))}
+
+/* ===== 7. BONUS AND REPORTS ===== */
+function bonus(){
+  const l=lowsFor(ui.year,1),b=M.bonusable,i=bandIndex(l,b),now=bonusFor(ui.year,1,b,M.pers).bonus,pi=PERSIST.findIndex(p=>M.pers>=p[0]);
+  $('bonH').textContent=M.rep?`Your Year 1 bonus is ${money(now)}`:`No ${ui.year} bonus yet`;$('ladT').textContent=`Bands for ${ui.year} business`;
+  $('ladder').innerHTML=l.map((lo,j)=>{const hi=l[j+1],p=b>=(hi??Infinity)?100:b<lo?0:hi?(b-lo)/(hi-lo)*100:100;return `<div class="rung ${j===i?'on':''}"><b>${RATES[j]}%</b><span class="tube"><i style="transform:translateX(${p-100}%)"></i></span><span>${j?whole(lo)+(hi?'':' and above'):'Below '+whole(l[1])}</span></div>`}).reverse().join('');
+  $('pers').innerHTML=PERSIST.map(([a,p],j)=>`<div class="rung ${j===pi?'on':''}"><b>${p}%</b><span class="tube"><i style="transform:translateX(${p-100}%)"></i></span><span>${a?a+'% or more':'Below '+PERSIST[j-1][0]+'%'}</span></div>`).join('');
+  const mv=[];if(i+1<l.length){const nx=bonusFor(ui.year,1,l[i+1],M.pers).bonus;mv.push([`Earn ${whole(l[i+1]-b)} more to reach ${RATES[i+1]}%`,'+'+whole(nx-now)])}
+  if(M.rep&&pi>0)mv.push([`Persistency rises to ${PERSIST[pi-1][0]}%`,'+'+whole(bonusFor(ui.year,1,b,PERSIST[pi-1][0]).bonus-now)]);if(M.rep&&pi<PERSIST.length-1)mv.push([`Persistency drops below ${PERSIST[pi][0]}%`,whole(bonusFor(ui.year,1,b,PERSIST[pi][0]-.01).bonus-now)]);
+  $('moves').innerHTML=mv.map(([a,v])=>`<dt>${a}</dt><dd>${v}</dd>`).join('');
+  let tot=0,h='';for(let n=1;n<=6;n++){const a=M.rep?n===1?M.rep.bonusable:M.rep['y'+n]:null,q=a==null?null:bonusFor(ui.year,n,a,M.pers);if(q)tot+=q.bonus;h+=`<tr><td>Year ${n}</td><td class="r">${money(a)}</td><td class="r">${q?q.rate+'%':'—'}</td><td class="r">${q?money(q.bonus):'—'}</td></tr>`}
+  $('renew').innerHTML=h+`<tr><th colspan="3">Total</th><th class="r">${M.rep?money(tot):'—'}</th></tr>`;
+}
+function reports(){
+  $('incList').innerHTML=M.incs.length?[...M.incs].sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1).map(incRow).join(''):`<p class="empty">No incentives added for ${ui.year}.</p>`;
+  const a=[...M.y.reports].sort((x,y)=>x.date<y.date?1:-1);$('repH').textContent=a.length?`${a.length} report${a.length>1?'s':''} for ${ui.year}`:`No ${ui.year} reports yet`;
+  $('repList').innerHTML=!a.length?`<div class="panel"><h3>Start with your first report</h3><p class="sub">Until then, Home shows what ${ui.year} would take from zero.</p><button class="btn k" data-a="report">Add report</button></div>`:`<div class="scroll"><table class="stack"><thead><tr><th>As at</th><th class="r">Commission</th><th class="r">Change</th><th class="r">Premium</th><th class="r">Income</th><th class="r"><span class="sr">Edit</span></th></tr></thead><tbody>${a.map((r,i)=>{const p=a[i+1];return `<tr><th scope="row" data-l="As at">${dmy(r.date)}</th><td class="r" data-l="Commission">${money(r.credits)}</td><td class="r" data-l="Change">${p?(r.credits>=p.credits?'+':'')+money(r.credits-p.credits):'—'}</td><td class="r" data-l="Premium">${money(r.prem)}</td><td class="r" data-l="Income">${money(r.incB)}</td><td class="r"><button class="btn o" data-a="report" data-v="${esc(r.id)}" aria-label="Edit report ${dmy(r.date)}">Edit</button></td></tr>`}).join('')}</tbody></table></div>`;
+}
+
+/* ===== 8. FORMS ===== */
+$('repFs').innerHTML=`<div class="f full"><label for="r_date">Report date ("as at")</label><input type="date" id="r_date"></div>`+RF.map(([id,l,q])=>(RG[id]?id==='eligible'?`<h3 class="full mt">${RG[id]}</h3>`:`${id==='prem'?'':'</div></details>'}<details class="full"><summary>${RG[id]}</summary><div class="fs">`:'')+`<div class="f"><label for="r_${id}">${l}${q?' (required)':''}</label><input id="r_${id}" inputmode="decimal" autocomplete="off"></div>`).join('')+'</div></details>';
+$('setT').innerHTML=METHODS.map(([,l,f])=>TIERS.map(([t,n])=>`<div class="f"><label for="s_${f}_${t}">${l} ${n}</label><input id="s_${f}_${t}" inputmode="decimal"></div>`).join('')).join('');
+const opts=(id,o)=>$(id).innerHTML=o.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');opts('c_type',Object.entries(TYPES).map(([a,b])=>[a,b[0]]));opts('c_status',Object.entries(STATUS).map(([a,b])=>[a,b[0]]));opts('c_month',MONTHS.map((m,i)=>[i,m]));opts('i_kind',Object.entries(KIND));
+const kindHelp=()=>{$('i_kindH').textContent={cash:'One Agency-wide, production-based challenges only. Trips and discretionary challenges don\'t count.',qb:'Enter payouts due by January, including the first deferred instalment.',ba:'Only once the award is achieved. Enter the full year\'s allowance.'}[$('i_kind').value],$('i_okB').hidden=$('i_kind').value!=='cash'};$('i_kind').onchange=kindHelp;
+$('nav').innerHTML=VIEWS.filter(v=>v[1]).map(([v,l,d])=>`<a href="#${v}" data-n="${v}"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></span>${l}</a>`).join('')+'<button data-a="add" aria-haspopup="dialog"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Add</button>';$('yr').textContent=new Date().getFullYear();
+let setDirty=false;
+function bad(e,id,msg){const E=$(e),i=$(id);if(i.closest('details'))i.closest('details').open=true;i.closest('.f').append(E);E.textContent=msg;i.setAttribute('aria-invalid','true');i.focus();return false}
+function clr(f,e){f.querySelectorAll('[aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));$(e).textContent=''}
+function openInc(id){
+  const c=id&&state.incentives.find(x=>x.id===id);edit={form:'inc',id:c?c.id:null};clr($('incF'),'iE');$('iT').textContent=c?`Edit ${c.name}`:'Add an incentive';$('iDel').hidden=!c;
+  $('i_year').innerHTML=Object.keys(state.years).map(y=>`<option>${esc(y)}</option>`).join('');$('i_name').value=c?c.name:'';$('i_amount').value=c?c.amount:'';$('i_due').value=c&&c.due||'';$('i_year').value=c?c.year:ui.year;$('i_kind').value=c?c.kind:'cash';$('i_ok').checked=!!(c&&c.ok);kindHelp();$('i_'+(c?c.status:'confirmed')).checked=true;$('incD').showModal();
+}
+$('incF').onsubmit=async e=>{
+  e.preventDefault();const f=e.target;clr(f,'iE');const name=$('i_name').value.trim(),amount=parseNum($('i_amount').value),year=+$('i_year').value,status=f.elements.i_st.value;
+  if(!name)return bad('iE','i_name','Give the incentive a name.');if(!(amount>0))return bad('iE','i_amount','Enter the amount, such as 500.');if($('i_due').validity.badInput)return bad('iE','i_due','Enter a full date, or clear it.');
+  const old=edit.id&&raw.incentives.find(x=>x.id===edit.id),before=M.needM('comm',ui.tier),o={year,name,amount:r2(amount),due:$('i_due').value||null,status,kind:$('i_kind').value,ok:$('i_kind').value==='cash'&&$('i_ok').checked};if(status==='posted'&&old&&old.postedIn)o.postedIn=old.postedIn;
+  if(await busy(f,()=>put('incentives/'+(edit.id||uid()),o))){$('incD').close();const now=M.needM('comm',ui.tier);toast(year!==ui.year?`Saved under ${year}.`:now<before?`Saved. You need ${whole(before-now)} less commission.`:'Incentive saved.')}
+};
+function openCase(id,stage,likely){
+  const c=id&&state.cases.find(x=>x.id===id),n=new Date();edit={form:'case',id:c?c.id:null};clr($('caseF'),'cE');$('cT').textContent=c?`Edit ${c.ref}`:`New ${ui.year} case`;$('cDel').hidden=!c;
+  const v=c||{ref:$('qr').value.trim(),efyc:$('qe').value,type:'life',status:'talk',prob:20,month:n.getFullYear()===ui.year?n.getMonth():0,premium:null,bonusable:true,rp:true,own:false};if(!c&&stage){v.status=stage;v.prob=likely??STATUS[stage][1]}
+  for(const f of ['ref','efyc','type','status','prob','month','premium'])$('c_'+f).value=v[f]??'';for(const f of ['bonusable','rp','own','paid'])$('c_'+f).checked=!!v[f];$('caseD').showModal();
+}
+$('c_type').onchange=e=>{const t=TYPES[e.target.value];$('c_bonusable').checked=t[1];$('c_rp').checked=t[2]};$('c_status').onchange=e=>{$('c_prob').value=STATUS[e.target.value][1]};
+const busy=async(f,fn)=>{const b=f.querySelector('button:not([type=button])');b.disabled=true;try{return await fn()}finally{b.disabled=false}};
+$('caseF').onsubmit=async e=>{
+  e.preventDefault();const f=e.target;clr(f,'cE');const ref=$('c_ref').value.trim(),efyc=parseNum($('c_efyc').value),p=parseNum($('c_prob').value),pr=parseNum($('c_premium').value);
+  if(!ref)return bad('cE','c_ref','Add initials or a reference.');if(!efyc)return bad('cE','c_efyc','Enter the expected EFYC, such as 1,200.');if(p==null||!(p>=0&&p<=100))return bad('cE','c_prob','Likelihood must be between 0 and 100.');if(Number.isNaN(pr))return bad('cE','c_premium','Enter a number, or leave it blank.');
+  const ok=await busy(f,()=>put('cases/'+(edit.id||uid()),{year:ui.year,ref,efyc,premium:pr,type:$('c_type').value,status:$('c_status').value,prob:p,month:+$('c_month').value,bonusable:$('c_bonusable').checked,rp:$('c_rp').checked,own:$('c_own').checked,paid:$('c_paid').checked}));
+  if(ok){$('caseD').close();if(!edit.id)$('quick').reset();toast('Case saved.')}
+};
+$('quick').onsubmit=async e=>{
+  e.preventDefault();const f=e.target;f.querySelectorAll('[aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));$('qErr').textContent='';const ref=$('qr').value.trim(),v=parseNum($('qe').value),no=(id,m)=>{$('qErr').textContent=m;$(id).setAttribute('aria-invalid','true');$(id).focus()};
+  if(!ref)return no('qr','Add initials or a reference.');if(!v)return no('qe','Enter the expected EFYC, such as 1,200.');const n=new Date();
+  if(await busy(f,()=>put('cases/'+mark(uid()),{year:ui.year,ref,efyc:v,premium:null,type:'life',status:'talk',prob:20,month:n.getFullYear()===ui.year?n.getMonth():0,bonusable:true,rp:true,own:false}))){f.reset();$('qr').focus();toast(`${ref} added at 20% likely.`)}
+};
+function openReport(id){
+  const r=id&&M.y.reports.find(x=>x.id===id);edit={form:'report',id:r?r.id:null};clr($('repF'),'rE');$('rT').textContent=r?`Report for ${dmy(r.date)}`:`Add a ${ui.year} report`;$('rDel').hidden=!r;$('paste').value='';$('pasteM').textContent='Works with the commission report and the summary report. Paste one, then the other.';
+  $('r_date').value=r?r.date:'';for(const [f] of RF)$('r_'+f).value=r&&r[f]!=null?r[f]:'';const n=state.cases.filter(c=>c.year===ui.year&&c.status==='iss').length;$('issBox').hidden=!n;$('r_iss').checked=false;$('issT').textContent=`Mark my ${n} issued case${n>1?'s':''} as included in this report`;const w=state.incentives.filter(i=>i.year===ui.year&&i.status!=='posted');$('incBox').hidden=!w.length;$('incTicks').innerHTML=w.map(i=>`<label><input type="checkbox" id="t_${esc(i.id)}" data-i="${esc(i.id)}">${esc(i.name)}, ${money(i.amount)}</label>`).join('');ticked=false;posted();$('copyLast').hidden=!!r||!M.rep;unfold();
+  sumUp();$('repD').showModal();
+}
+/* Compares cash incentives with the previous report and suggests which pending ones are now included. */
+const unfold=()=>document.querySelectorAll('#repFs details').forEach(d=>d.open=[...d.querySelectorAll('input')].some(i=>i.value));
+let ticked=false;$('incTicks').onchange=()=>{ticked=true};
+function posted(){
+  const w=state.incentives.filter(i=>i.year===ui.year&&i.status!=='posted');if(!w.length)return;const d=$('r_date').value,prev=[...M.y.reports].filter(r=>r.id!==edit.id&&(!d||r.date<d)).sort((a,b)=>a.date<b.date?1:-1)[0],cash=parseNum($('r_cash').value),up=prev&&cash!=null?r2(cash-(prev.cash||0)):null;
+  $('incHint').textContent=up>0?`Cash incentives rose by ${money(up)} since your last report. Tick what that covers so it isn't counted twice.`:"Tick any that Prudential has now posted, so they aren't counted twice.";
+  if(ticked)return;const near=n=>Math.abs(n-up)<=.05,ch=w.filter(i=>i.kind==='cash'),one=ch.filter(i=>near(i.amount)),all=up>0&&near(ch.reduce((a,i)=>a+i.amount,0));document.querySelectorAll('#incTicks input').forEach(x=>x.checked=up>0&&(all?ch.some(i=>i.id===x.dataset.i):one.length===1&&one[0].id===x.dataset.i));
+}
+/* Highest tier reached by any one method: -1 for none. */
+const level=()=>Math.max(...METHODS.map(([m])=>M.has[m]?TIERS.filter(([t])=>M.now[m]>=M.goal(m,t)).length-1:-1));
+let takeT;function takeover(n){const e=$('take');e.innerHTML=[TIERS[n][1],'target','reached'].map(w=>`<span><b>${w}</b></span>`).join('')+'<small>Tap to continue. Check "Needs your attention" next.</small>';e.hidden=false;e.focus({preventScroll:true});e.onclick=()=>{e.hidden=true;clearTimeout(takeT)};clearTimeout(takeT);takeT=setTimeout(e.onclick,5000)}
+function sumUp(){const v=f=>parseNum($('r_'+f).value)||0,e=$('repSum');if(!v('credits')||!v('eligible')){e.className='sum mt';e.textContent='Fill in the figures and the tracker checks that they add up.';return}const d=r2(v('credits')-v('eligible')-v('y1')-v('quarterly')-v('cash')-v('ba')),only=parseNum($('r_y1').value)==null;e.className='sum mt '+(Math.abs(d)<=.05?'ok':only?'':'bad');e.textContent=Math.abs(d)<=.05?'The figures add up.':only?'Paste the commission report too, so the bonus parts can be checked.':`The total is off by ${money(d)}. Check for a missing or mistyped figure.`}
+$('repF').addEventListener('input',e=>{if(e.target.id==='paste'){const o=parseReport(e.target.value),n=Object.keys(o).length;for(const f in o)$('r_'+f).value=o[f];$('pasteM').textContent=n?`Filled in ${n} figures. Check them below, then save.`:e.target.value.trim()?"Couldn't recognise that. Copy the whole row including the percentages, or type the figures below.":''}if(['paste','r_cash','r_date'].includes(e.target.id))posted();if(e.target.id==='paste')unfold();sumUp()});
+$('repF').onsubmit=async e=>{
+  e.preventDefault();const f=e.target,y=ui.year,r={year:y,date:$('r_date').value};clr(f,'rE');
+  if(!r.date||r.date<`${y}-01-01`||r.date>`${y+1}-03-31`)return bad('rE','r_date',`Use a date in ${y}, or up to March ${y+1} for a final report.`);if(M.y.reports.some(x=>x.date===r.date&&x.id!==edit.id))return bad('rE','r_date','You already have a report for this date. Edit that one instead.');
+  for(const [id,l,q] of RF){const v=parseNum($('r_'+id).value);if(Number.isNaN(v)||v<0||id==='persistency'&&v>100)return bad('rE','r_'+id,`${l}: enter a valid figure.`);if(v==null&&q)return bad('rE','r_'+id,`${l} is needed.`);r[id]=v}
+  if(r.inc!=null&&r.incB==null)return bad('rE','r_incB','Add the income figure with bonus too.');if(r.incB!=null&&r.incB<r.credits)return bad('rE','r_incB','Income with bonus should be at least as high as commission credits.');
+  const was=level(),rid=edit.id||uid(),got=[...document.querySelectorAll('#incTicks input:checked')].map(x=>raw.incentives.find(i=>i.id===x.dataset.i)).filter(Boolean),iss=$('r_iss').checked?state.cases.filter(c=>c.year===y&&c.status==='iss'):[];
+  const ok=await busy(f,async()=>{if(!await put('reports/'+rid,r))return false;edit.id=rid;for(const i of got)if(!await put('incentives/'+i.id,{...i,status:'posted',postedIn:rid}))return false;for(const c of iss)if(!await put('cases/'+c.id,{...c,status:'rep',prob:0}))return false;return true});
+  if(ok){$('repD').close();ui.x=ui.pers=ui.chip=null;render();if(level()>was)takeover(level());else toast('Report saved.')}
+};
+function fillSetup(){const y=state.years[ui.year];setDirty=false;$('setS').textContent=`For ${ui.year} production, which counts for ${ui.year+1} membership.`;for(const [,,f] of METHODS)for(const [t] of TIERS)$(`s_${f}_${t}`).value=y[f][t];$('s_ok').checked=!!y.confirmed;$('s_pers').value=y.persistency;$('s_other').value=y.otherIncome??'';const p=state.years[ui.year-1]&&model(state,ui.year-1).otherInc;$('s_otherH').textContent='Optional, for the Income method.'+(p!=null?` ${ui.year-1} was ${money(p)} at your last report.`:'')}
+$('setF').oninput=()=>setDirty=true;
+$('setF').onsubmit=async e=>{
+  e.preventDefault();clr(e.target,'setE');const o={confirmed:$('s_ok').checked,persistency:parseNum($('s_pers').value),otherIncome:parseNum($('s_other').value)};
+  for(const [,l,f] of METHODS){let pv=0;o[f]={};for(const [t,n] of TIERS){const v=parseNum($(`s_${f}_${t}`).value);if(!(v>pv))return bad('setE',`s_${f}_${t}`,`${l} ${n} must be ${pv?'higher than the tier before':'above zero'}.`);o[f][t]=pv=v}}
+  if(o.persistency==null||!(o.persistency>=0&&o.persistency<=100))return bad('setE','s_pers','Enter 0 to 100.');if(o.otherIncome!=null&&!(o.otherIncome>=0))return bad('setE','s_other','Enter zero or more, or leave blank.');
+  if(await busy(e.target,()=>patchYear(o))){setDirty=false;toast('Setup saved.')}
+};
+/* Same backup format as the earlier HTML version. */
+function backup(){return JSON.stringify({v:1,years:Object.fromEntries(Object.entries(state.years).map(([y,o])=>{const {id,...x}=o;return[y,x]})),cases:state.cases,incentives:raw.incentives?state.incentives:undefined},null,2)}
+async function restore(file){
+  let d;try{if(file.size>5e6)throw 0;d=JSON.parse(await file.text());if(d.v!==1||!d.years||!Array.isArray(d.cases))throw 0}catch{return toast("That isn't a tracker backup. Nothing was changed.")}
+  const ys=Object.keys(d.years).filter(y=>state.years[y]);if(!await ask('Restore this backup?',`It replaces all reports, cases${Array.isArray(d.incentives)?', incentives':''} and setup in the tracker.`,'Restore'))return;
+  const ok=await write(async()=>{
+    const N=(v,f=null)=>num(v,f),keep={reports:new Set,cases:new Set},seen={};
+    for(const y of ys){const s=d.years[y],cur=state.years[y],o={confirmed:!!s.confirmed,persistency:N(s.persistency,cur.persistency),avgCase:N(s.avgCase),perMonth:N(s.perMonth),otherIncome:N(s.otherIncome)};for(const [,,f] of METHODS){o[f]={};for(const [t] of TIERS)o[f][t]=N(s[f]&&s[f][t],cur[f][t])}await db.doc('years/'+y).set(o);
+      for(const r of s.reports||[])if(/^\d{4}-\d\d-\d\d$/.test(r.date)){const id=uid(),q={year:+y,date:r.date};for(const [f,,req] of RF)q[f]=N(r[f],req?0:null);await db.doc('reports/'+id).set(q);keep.reports.add(id);seen[r.id]=id}}
+    for(const c of d.cases)if(ys.includes(String(c.year))&&N(c.efyc)!=null){const id=uid();await db.doc('cases/'+id).set({year:c.year,ref:String(c.ref||'Case').slice(0,40),efyc:c.efyc,premium:N(c.premium),type:TYPES[c.type]?c.type:'life',status:STATUS[c.status]?c.status:'talk',prob:N(c.prob,0),month:N(c.month,0),bonusable:!!c.bonusable,rp:!!c.rp,own:!!c.own,paid:!!c.paid});keep.cases.add(id)}
+    if(Array.isArray(d.incentives)){keep.incentives=new Set;for(const i of d.incentives)if(ys.includes(String(i.year))&&N(i.amount)>0){const id=uid(),o={year:+i.year,name:String(i.name||'Incentive').slice(0,60),amount:i.amount,due:/^\d{4}-\d\d-\d\d$/.test(i.due)?i.due:null,status:IST[i.status]?i.status:'expected',kind:KIND[i.kind]?i.kind:'cash',ok:!!i.ok};if(seen[i.postedIn])o.postedIn=seen[i.postedIn];await db.doc('incentives/'+id).set(o);keep.incentives.add(id)}}
+    for(const t of Object.keys(keep))for(const x of [...(raw[t]||[])])if(!keep[t].has(x.id))await db.doc(t+'/'+x.id).delete(); // old rows go last, so a failure never loses data
+  });if(ok)toast('Backup restored.');
+}
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f)};
+
+/* ===== 9. EVENTS ===== */
+function route(){let v=location.hash.slice(1);if(v==='bonus'){v='plan';ui.plan='bonus'}if(!VIEWS.some(x=>x[0]===v))v='overview';menu(false);$('tiers').hidden=v==='reports'||v==='setup';ui.view=v;if(!ready)return;for(const [x] of VIEWS)$('v-'+x).hidden=x!==v;document.querySelectorAll('nav a,#menuL a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0);mood();plan();const el=$('v-'+v);el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');clearTimeout(enterT);enterT=setTimeout(()=>el.classList.remove('enter'),600);draw()}
+let enterT;const MOOD={cases:'feature',reports:'progress',setup:'soft'};
+function mood(){document.body.dataset.mood=ui.view==='overview'||ui.view==='plan'?{comm:'insight',prem:'progress',inc:'story'}[ui.method]:MOOD[ui.view]}
+addEventListener('hashchange',route);
+function menu(open){$('menuL').hidden=!open;$('menuB').setAttribute('aria-expanded',open)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menuL').hidden){menu(false);$('menuB').focus()}});
+document.addEventListener('click',e=>{if(!e.target.closest('.menu'))menu(false)});
+function plan(){$('planS').innerHTML=PLANS.map(([v,l])=>`<button data-a="plan" data-v="${v}" aria-pressed="${v===ui.plan}">${l}</button>`).join('');for(const [v] of PLANS)$('p-'+v).hidden=v!==ui.plan;if(M)draw()}
+/* After a form closes, put the keyboard back on the button that opened it, even if the list was redrawn. */
+let opener=null;for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>setTimeout(()=>{if(opener&&(!document.activeElement||document.activeElement===document.body)&&!document.querySelector('dialog[open]'))[...document.querySelectorAll(opener)].find(x=>x.offsetParent)?.focus({preventScroll:true})},0));
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;if(!b.closest('dialog'))opener=`[data-a="${a}"]`+(v?`[data-v="${CSS.escape(v)}"]`:'');const home=b.parentElement.closest('[id]'),again=()=>(home||document).querySelector(`[data-a="${a}"][data-v="${CSS.escape(v||'')}"]`)?.focus({preventScroll:true});
+  switch(a){
+    case'year':ui.year=+v;ui.x=ui.pers=ui.chip=null;setDirty=false;render();again();break;
+    case'tier':ui.tier=v;ui.chip=null;render();again();break;
+    case'method':{if(v===ui.method)break;const go=()=>{ui.method=v;ui.x=ui.chip=null;mood();render()};const at=x=>METHODS.findIndex(m=>m[0]===x);ui.view==='overview'?deal(go,Math.sign(at(v)-at(ui.method))):go();again();break}
+    case'chip':{const c=C.chips.find(x=>x[0]===v);if(c)setX(c[2],v);break}
+    case'plan':{const from=b.closest('#planS');ui.plan=v;if(ui.view!=='plan')location.hash='plan';else{plan();from?again():scrollTo(0,0)}break}
+    case'menu':menu($('menuL').hidden);break;
+    case'add':$('addD').showModal();break;
+    case'pick':$('addD').close();v==='case'?openCase():v==='inc'?openInc():openReport();break;
+    case'copyLast':for(const [f] of RF)$('r_'+f).value=M.rep[f]??'';unfold();posted();sumUp();$('pasteM').textContent=`Copied from ${dmy(M.rep.date)}. Set the new date and change what's different.`;$('r_date').focus();break;
+    case'inc':openInc(v);break;case'issued':openCase(null,'iss');break;case'certain':openCase(null,'sub',100);break;
+    case'incDel':{const c=raw.incentives.find(x=>x.id===edit.id);if(c&&await del('incentives/'+c.id)){$('incD').close();toast(`${c.name} deleted.`,()=>put('incentives/'+c.id,c))}break}
+    case'persReset':ui.pers=null;sim();break;
+    case'case':openCase(v);break;case'report':openReport(v);break;case'close':b.closest('dialog').close();break;
+    case'move':{const c=state.cases.find(x=>x.id===v);if(c)moveTo(v,[...FLOW,'rep'][FLOW.indexOf(c.status)+ +b.dataset.d]);break}
+    case'caseDel':{const c=raw.cases.find(x=>x.id===edit.id);if(c&&await del('cases/'+c.id)){$('caseD').close();toast(`${c.ref} deleted.`,()=>put('cases/'+c.id,c))}break}
+    case'repDel':{const r=raw.reports.find(x=>x.id===edit.id),back=(raw.incentives||[]).filter(i=>r&&i.postedIn===r.id);if(r&&await del('reports/'+r.id)){for(const i of back){const {postedIn,...o}=i;await put('incentives/'+i.id,{...o,status:'confirmed'})}$('repD').close();toast('Report deleted.'+(back.length?' Its incentives are pending again.':''),async()=>{await put('reports/'+r.id,r);for(const i of back)await put('incentives/'+i.id,i)})}break}
+    case'import':$('file').click();break;
+    case'export':{const s=window.claude&&await claude.use('downloads');if(!s)return toast("Downloads aren't available in this view.");const n=new Date();try{await s.save({filename:`mdrt-backup-${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}.json`,data:backup()});toast('Backup downloaded.')}catch{toast('The backup was not downloaded.')}}
+  }
+});
+$('sx').oninput=e=>setX(+e.target.value);
+$('sp').oninput=e=>{ui.pers=+e.target.value;C={...context(),chips:C.chips};$('sx').max=Math.ceil(C.max/100)*100;readout()};$('sp').onchange=()=>sim();
+const pt=e=>{const r=$('chart').getBoundingClientRect();setX(Math.round((e.clientX-r.left-geo.L)/(geo.W-geo.L-geo.R)*C.max/100)*100)};
+$('chart').addEventListener('pointerdown',e=>{if(e.button)return;$('chart').setPointerCapture(e.pointerId);pt(e)});$('chart').addEventListener('pointermove',e=>{if($('chart').hasPointerCapture(e.pointerId))pt(e)});
+for(const id of ['pc','pa']){$(id).oninput=()=>paceDraw();$(id).onchange=()=>patchYear({perMonth:+$('pc').value,avgCase:+$('pa').value})}
+let drag=null;
+document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.kase');if(c){drag=c.dataset.id;e.dataTransfer.setData('text/plain',drag)}});
+document.addEventListener('dragover',e=>{const c=e.target.closest?.('.col');document.querySelectorAll('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));if(c&&drag){e.preventDefault();c.classList.add('over')}});
+document.addEventListener('drop',e=>{const c=e.target.closest?.('.col');if(c&&drag){e.preventDefault();moveTo(drag,c.dataset.s)}});document.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'))});
+const ro=new ResizeObserver(()=>draw());ro.observe($('chart'));
+
+/* ===== 10. START. Keeps choices and unsaved form entries if the page updates while open. ===== */
+const fields=f=>Object.fromEntries([...f.elements].filter(x=>x.id&&x.type!=='submit'&&x.tagName!=='BUTTON').map(x=>[x.id,x.type==='checkbox'||x.type==='radio'?x.checked:x.value]));
+window.claude?.hot?.snapshot?.(()=>{const o=$('caseD').open?'caseF':$('repD').open?'repF':$('incD').open?'incF':null;return{ui,edit,quick:fields($('quick')),setup:setDirty?fields($('setF')):null,open:o,draft:o?fields($(o)):null}});
+const back=o=>{for(const i in o||{}){const x=$(i);if(x)x.type==='checkbox'||x.type==='radio'?x.checked=o[i]:x.value=o[i]}};
+async function begin(d){
+  if(d&&d.ui)Object.assign(ui,d.ui);await start();if(!d||!d.ui)return;
+  const w=setInterval(()=>{if(!ready)return;clearInterval(w);back(d.quick);if(d.setup){back(d.setup);setDirty=true}if(d.open){d.open==='caseF'?openCase(d.edit?.id):d.open==='incF'?openInc(d.edit?.id):openReport(d.edit?.id);back(d.draft)}},100);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(begin):begin(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
